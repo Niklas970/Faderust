@@ -290,6 +290,25 @@ pub fn setup_usb_cable() -> Result<(), String> {
     cable::setup()
 }
 
+/// Called after the cable was set up or repaired and switched on: waits for
+/// Windows to attach it, then has the engine open its devices again, since a
+/// new cable has new endpoints. Without that the sound stays silent until the
+/// app is restarted.
+pub fn usb_cable_ready(state: &AppState) {
+    cable::wait_attached(std::time::Duration::from_secs(25));
+    let _ = send(state, Command::Reconfigure);
+}
+
+/// Repairs the USB cable: removes usbip-win2 and installs it again (one
+/// administrator prompt), starts the cable and reopens the devices.
+pub fn repair_usb_cable(state: &AppState) -> Result<(), String> {
+    cable::stop();
+    cable::repair()?;
+    set_usb_cable(true, state)?;
+    usb_cable_ready(state);
+    Ok(())
+}
+
 /// Removes usbip-win2 and the attach tasks again; turns the cable off first.
 pub fn remove_usb_cable(state: &AppState) -> Result<(), String> {
     cable::stop();

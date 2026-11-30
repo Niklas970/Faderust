@@ -2,7 +2,7 @@
 # scheduled tasks that attach Faderust's USB cables, or removes both again.
 # Started elevated by Faderust; the arguments are the user to run the tasks as,
 # the number of cables (one task and one bus id, 1-1, 1-2, …, each) and the
-# action, "install" or "remove".
+# action: "install", "remove" or "repair" (remove, then install again).
 param([string]$User, [int]$Cables, [string]$Action = 'install')
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -27,7 +27,7 @@ function Hide-Entry {
 
 try {
     $usbip = Join-Path $env:ProgramFiles 'USBip\usbip.exe'
-    if ($Action -eq 'remove') {
+    if ($Action -eq 'remove' -or $Action -eq 'repair') {
         for ($i = 1; $i -le 4; $i++) {
             $name = if ($i -eq 1) { 'Faderust Cable' } else { "Faderust Cable $i" }
             Unregister-ScheduledTask -TaskName $name -Confirm:$false -ErrorAction SilentlyContinue
@@ -37,16 +37,20 @@ try {
             $p = Start-Process -FilePath $uninstall -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
             if ($p.ExitCode -ne 0) { throw "Removing usbip-win2 failed (exit code $($p.ExitCode))." }
         }
-        exit 0
+        if ($Action -eq 'remove') { exit 0 }
     }
     if (-not (Test-Path $usbip)) {
         $url = 'https://github.com/vadimgrn/usbip-win2/releases/download/v.0.9.8.1/USBip-0.9.8.1-x64.exe'
         $sha = '38cad6d4432b52d5bb9409d9ad03b72fdffc4ada4cd3a48fbeca1a2752a8518a'
-        $file = Join-Path $dir 'usbip-setup.exe'
-        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $file
-        $got = (Get-FileHash -Algorithm SHA256 -Path $file).Hash.ToLower()
-        if ($got -ne $sha) { throw "Checksum of the download does not match ($got)." }
+        # Kept between runs, so a repair does not download it again.
+        $file = Join-Path $env:TEMP 'faderust-usbip-setup.exe'
+        $got = if (Test-Path $file) { (Get-FileHash -Algorithm SHA256 -Path $file).Hash.ToLower() } else { '' }
+        if ($got -ne $sha) {
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+            Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $file
+            $got = (Get-FileHash -Algorithm SHA256 -Path $file).Hash.ToLower()
+            if ($got -ne $sha) { Remove-Item $file -Force -ErrorAction SilentlyContinue; throw "Checksum of the download does not match ($got)." }
+        }
         $p = Start-Process -FilePath $file -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/SP-' -Wait -PassThru
         if ($p.ExitCode -ne 0) { throw "The usbip-win2 setup failed (exit code $($p.ExitCode))." }
         if (-not (Test-Path $usbip)) { throw 'usbip.exe not found after the setup.' }

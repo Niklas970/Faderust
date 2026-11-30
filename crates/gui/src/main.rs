@@ -519,6 +519,7 @@ pub enum Edit {
     UsbEnable(bool),
     UsbCount(u8),
     UsbRemove,
+    UsbRepair,
     Autostart(bool),
     OpenLogFolder,
     CopyLog,
@@ -2974,7 +2975,9 @@ impl App {
                 self.jobs.push(blocking(
                     move || {
                         faderust_core::setup_usb_cable()?;
-                        faderust_core::set_usb_cable(true, &core)
+                        faderust_core::set_usb_cable(true, &core)?;
+                        faderust_core::usb_cable_ready(&core);
+                        Ok(())
                     },
                     |r| Message::Loaded(Loaded::Done(Then::Usb, r)),
                 ));
@@ -2990,6 +2993,15 @@ impl App {
                 let core = Arc::clone(&self.core);
                 self.jobs.push(blocking(
                     move || faderust_core::set_usb_cable_count(n, &core),
+                    |r| Message::Loaded(Loaded::Done(Then::Usb, r)),
+                ));
+            }
+            Edit::UsbRepair => {
+                self.usb_busy = true;
+                self.dialog_error.clear();
+                let core = Arc::clone(&self.core);
+                self.jobs.push(blocking(
+                    move || faderust_core::repair_usb_cable(&core),
                     |r| Message::Loaded(Loaded::Done(Then::Usb, r)),
                 ));
             }
