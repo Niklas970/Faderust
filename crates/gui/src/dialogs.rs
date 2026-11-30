@@ -2241,6 +2241,15 @@ fn settings(app: &App) -> Element<'_, Message> {
                             text("Anzahl Kabel").size(13).color(text_color()),
                             pick_list([1u8, 2, 3, 4], Some(count), |n| edit(Edit::UsbCount(n))),
                             space().width(Length::Fill),
+                            btn(
+                                if app.usb_busy {
+                                    "Arbeite …"
+                                } else {
+                                    "Reparieren"
+                                },
+                                edit(Edit::UsbRepair),
+                                false
+                            ),
                             btn("Entfernen", edit(Edit::UsbRemove), false),
                         ]
                         .spacing(12)

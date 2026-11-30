@@ -357,6 +357,41 @@ pub fn setup() -> Result<(), String> {
     result
 }
 
+/// Removes usbip-win2 and installs it again with the attach tasks, all with
+/// one administrator prompt. For a cable Windows stopped using (after an
+/// update, say).
+pub fn repair() -> Result<(), String> {
+    log::write("USB-Kabel: Reparatur gestartet");
+    let result = sys::run_script("repair");
+    *INSTALLED.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    match &result {
+        Ok(()) => log::write("USB-Kabel: Reparatur fertig"),
+        Err(e) => log::write(&format!("USB-Kabel: Reparatur fehlgeschlagen: {e}")),
+    }
+    result
+}
+
+/// Waits until every cable of the running server is attached, at most
+/// `timeout`.
+pub fn wait_attached(timeout: Duration) -> bool {
+    let started = Instant::now();
+    loop {
+        let all = {
+            let running = RUNNING.lock().unwrap_or_else(|e| e.into_inner());
+            running
+                .as_ref()
+                .is_some_and(|(s, n)| (0..*n).all(|i| s.attached(i)))
+        };
+        if all {
+            return true;
+        }
+        if started.elapsed() >= timeout {
+            return false;
+        }
+        std::thread::sleep(Duration::from_millis(500));
+    }
+}
+
 /// Removes usbip-win2 and the attach tasks (one administrator prompt).
 pub fn remove() -> Result<(), String> {
     log::write("USB-Kabel: Entfernen gestartet");

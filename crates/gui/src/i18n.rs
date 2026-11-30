@@ -4,6 +4,8 @@
 use iced::widget::Text;
 
 const TABLE: &[(&str, &str)] = &[
+    ("Reparieren", "Repair"),
+    ("Arbeite …", "Working …"),
     ("Erste Schritte", "First steps"),
     ("Los geht’s", "Let’s go"),
     ("Hilfe", "Help"),
