@@ -1,12 +1,9 @@
-## What's new in 0.8.8
+## What's new in 0.8.9
 
-- **Programs rebuilt:** one switch "Through Faderust" per program; no more automatic pickup; the strip's ✕ turns a program off completely; the program window is a list with search; capture uses less CPU
-- **Move strips:** drag a strip by its head to reorder; a program's ✕ sits in the top right corner
-- **First steps:** a short guide opens on the very first start and stays under Devices → Advanced → Help
-- **More robust updates:** hanging downloads are aborted and resumed, test builds are fetched in the background, errors name the host
-- **Stream Deck:** own icons for select, master, volume and level (plugin 0.3.8; update it under Devices → "Update plugin")
-- **Diagnostics:** the CPU log names unnamed busy threads and logs a hanging engine shutdown
-- **Docs:** privacy section in the README and a bug report template
+- **Standby fix (untested on Windows):** program recordings are stopped before the computer sleeps, so waking up should no longer hang for minutes with high CPU
+- **Repair the Faderust cable:** a new "Repair" button under Devices fixes a silent cable after a Windows update with one admin prompt; setup is faster and the installer is cached
+- **Stream Deck:** program icons on the strip keys, a page without presets, "selection mute", no +12 dB limit, own profile "Faderust Page" (plugin 0.3.10; update it under Devices → "Update plugin")
+- **Diagnostics:** closing the old engine logs which stream hangs
 
 ## Installation
 
@@ -18,12 +15,15 @@ All features and a guide are in the [README](https://github.com/Niklas970/faderu
 
 ---
 
-## Neu in 0.8.8
+## Neu in 0.8.9
 
-- **Programme neu gebaut:** ein Schalter „Über Faderust“ pro Programm; keine automatische Aufnahme mehr; das ✕ am Streifen schaltet ein Programm ganz ab; das Programme-Fenster ist eine Liste mit Suche; die Aufnahme braucht weniger CPU
-- **Streifen verschieben:** am Kopf ziehen sortiert um; das ✕ eines Programms sitzt oben rechts in der Ecke
-- **Erste Schritte:** eine kurze Anleitung öffnet sich beim allerersten Start und bleibt unter Geräte → Erweitert → Hilfe
-- **Robustere Updates:** hängende Downloads werden abgebrochen und fortgesetzt, Test-Builds werden im Hintergrund geladen, Fehler nennen den Host
-- **Stream Deck:** eigene Symbole für Auswahl, Master, Lautstärke und Pegel (Plugin 0.3.8; unter Geräte → „Plugin aktualisieren“)
-- **Diagnose:** das CPU-Protokoll benennt unbenannte Threads und meldet ein hängendes Beenden der Engine
-- **Doku:** Datenschutz-Abschnitt in der README und eine Fehlerbericht-Vorlage
+- **Standby-Fix (auf Windows ungetestet):** Programm-Aufnahmen werden vor dem Schlafen des Rechners beendet, damit das Aufwachen nicht mehr minutenlang mit hoher CPU hängt
+- **Faderust Kabel reparieren:** ein neuer Knopf „Reparieren“ unter Geräte stellt ein stummes Kabel nach einem Windows-Update mit einer Admin-Abfrage wieder her; die Einrichtung ist schneller und der Installer wird zwischengespeichert
+- **Stream Deck:** Programm-Symbole auf den Streifen-Tasten, Seite ohne Presets, „Auswahl stumm“, kein +12-dB-Limit, eigenes Profil „Faderust Seite“ (Plugin 0.3.10; unter Geräte → „Plugin aktualisieren“)
+- **Diagnose:** das Schließen der alten Engine protokolliert, welcher Stream hängt
+
+## Installation (DE)
+
+Das Setup `Faderust_*_x64-setup.exe` herunterladen und starten (keine Admin-Rechte nötig). SmartScreen warnt, weil das Setup nicht signiert ist: „Weitere Informationen“ → „Trotzdem ausführen“. Wer Faderust schon hat, bekommt das Update in der App.
+
+Alle Funktionen und eine Anleitung stehen in der [README](https://github.com/Niklas970/faderust/blob/main/README.de.md). Fehler bitte als [Issue](https://github.com/Niklas970/faderust/issues) melden.
