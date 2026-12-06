@@ -19,6 +19,7 @@ mod files;
 mod i18n;
 mod icons;
 mod markup;
+mod media;
 mod osd;
 mod picker;
 mod scale;
@@ -1669,6 +1670,13 @@ impl App {
         let minimized = std::env::args().any(|a| a == shell::MINIMIZED_ARG);
         let visible: shell::Visible = Arc::new(AtomicBool::new(!minimized));
         let dir = config_dir();
+        {
+            // After an update that paused the playback: play it again.
+            let dir = dir.clone();
+            let _ = std::thread::Builder::new()
+                .name("faderust-media-resume".into())
+                .spawn(move || media::resume(&dir));
+        }
         let core = faderust_core::start(
             Arc::new(GuiHost {
                 notices: Arc::clone(&notices),
@@ -2398,8 +2406,23 @@ impl App {
                 if let (Some(u), false) = (self.update.clone(), self.updating) {
                     self.updating = true;
                     self.remember_window();
+                    let dir = self.dir.clone();
                     return blocking(
-                        move || faderust_core::update::install(&u),
+                        move || {
+                            // Pause video and music; the restarted Faderust
+                            // plays them again (or this, if the setup fails).
+                            let paused = media::pause_playing(&dir);
+                            if paused > 0 {
+                                faderust_core::log::write(&format!(
+                                    "Update: {paused} Wiedergabe(n) pausiert"
+                                ));
+                            }
+                            let r = faderust_core::update::install(&u);
+                            if r.is_err() {
+                                media::resume(&dir);
+                            }
+                            r
+                        },
                         Message::UpdateInstalled,
                     );
                 }
