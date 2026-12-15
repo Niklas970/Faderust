@@ -154,6 +154,46 @@ impl Resampler {
     }
 }
 
+/// Most frames one packet carries (the header holds the count minus one).
+pub const MAX_PACKET_FRAMES: usize = 256;
+
+/// Builds a VBAN audio packet of 16 bit samples (interleaved, 1 or 2 channels
+/// for [`MAX_PACKET_FRAMES`] frames at most). `None` for a sample rate VBAN
+/// has no index for, a bad channel count or too many frames.
+pub fn encode(
+    name: &str,
+    counter: u32,
+    rate: u32,
+    channels: usize,
+    samples: &[i16],
+) -> Option<Vec<u8>> {
+    let index = RATES.iter().position(|r| *r == rate)? as u8;
+    if channels == 0
+        || channels > 256
+        || samples.is_empty()
+        || samples.len() / channels * channels != samples.len()
+    {
+        return None;
+    }
+    let frames = samples.len() / channels;
+    if frames > MAX_PACKET_FRAMES {
+        return None;
+    }
+    let mut p = Vec::with_capacity(HEADER + samples.len() * 2);
+    p.extend(b"VBAN");
+    p.extend([index, (frames - 1) as u8, (channels - 1) as u8, 1]);
+    let mut label = [0u8; 16];
+    for (d, b) in label.iter_mut().zip(name.bytes().take(15)) {
+        *d = b;
+    }
+    p.extend(label);
+    p.extend(counter.to_le_bytes());
+    for s in samples {
+        p.extend(s.to_le_bytes());
+    }
+    Some(p)
+}
+
 /// The running network input. Dropping it stops the thread.
 pub struct NetStream {
     stop: Arc<AtomicBool>,
@@ -274,6 +314,25 @@ mod tests {
         Resampler::new().push(&parsed, &mut out);
         assert_eq!(out.len(), 1);
         assert!((out[0][0] - 0.5).abs() < 1e-4 && (out[0][1] + 0.5).abs() < 1e-4);
+    }
+
+    #[test]
+    fn what_encode_builds_parse_reads() {
+        let samples: Vec<i16> = vec![1000, -1000, 2000, -2000, 3000, -3000];
+        let p = encode("Laptop", 7, 44_100, 2, &samples).unwrap();
+        assert_eq!(&p[8..14], b"Laptop");
+        assert_eq!(&p[24..28], &7u32.to_le_bytes());
+        let parsed = parse(&p).unwrap();
+        assert_eq!(
+            (parsed.rate, parsed.channels, parsed.frames),
+            (44_100, 2, 3)
+        );
+        assert!(encode("x", 0, 12_345, 2, &samples).is_none());
+        assert!(encode("x", 0, 48_000, 2, &[0; 3]).is_none());
+        assert!(encode("x", 0, 48_000, 1, &[0; MAX_PACKET_FRAMES + 1]).is_none());
+        // A full stereo packet fits a Ethernet frame.
+        let full = encode("x", 0, 48_000, 2, &[0; MAX_PACKET_FRAMES * 2]).unwrap();
+        assert!(full.len() <= 1436);
     }
 
     #[test]

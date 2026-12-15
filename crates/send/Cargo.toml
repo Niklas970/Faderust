@@ -1,0 +1,12 @@
+[package]
+name = "faderust-send"
+description = "Sends a microphone or other input over the network to Faderust (VBAN)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+faderust-engine = { path = "../engine" }
+cpal = "0.18"

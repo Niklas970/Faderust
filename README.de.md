@@ -132,6 +132,16 @@ Das Faderust Kabel ist ein virtuelles USB-Soundgerät (Stereo, 48 kHz, 24 Bit), 
 
 Hinweis: Das Kabel ist noch ein Test und auf wenig Hardware erprobt.
 
+### Ton von einem anderen Rechner
+
+Faderust kann Ton von einem zweiten Rechner im Heimnetz (zum Beispiel ein Laptop mit Linux oder macOS) als Eingang annehmen. Es nutzt das offene Protokoll [VBAN](https://vb-audio.com/Voicemeeter/vban.htm) (UDP, Port 6980, nicht verschlüsselt: nur für ein vertrauenswürdiges Netz).
+
+1. In Faderust **+ Eingang** → **Netzwerk (VBAN, UDP 6980)**. Beim ersten Mal fragt Windows nach der Freigabe für das Netzwerk.
+2. Auf dem anderen Rechner `faderust-send` vom [neuesten Release](https://github.com/Niklas970/faderust/releases/latest) laden (`linux-x86_64` oder `macos-universal`), entpacken und mit `./faderust-send --to <Adresse des Faderust-PCs>` starten. `--list` zeigt die Eingabegeräte, `--device <Teil des Namens>` wählt eines. Unter macOS vorher die Download-Markierung entfernen (`xattr -d com.apple.quarantine faderust-send`) und das Mikrofon erlauben.
+3. Für den Ton des ganzen Rechners statt eines Mikrofons: unter Linux `PULSE_SOURCE` auf eine „Monitor“-Quelle setzen (`pactl list short sources`), unter macOS den Ton über ein Loopback-Gerät wie BlackHole leiten und das mit `--device` wählen.
+
+Andere VBAN-Sender funktionieren ebenfalls. Auf echter Hardware noch nicht getestet.
+
 ## Datenschutz
 
 Faderust arbeitet offline. Es sendet nichts über dich und hat kein Konto, keine Telemetrie und keine Werbung. Netzwerkverkehr gibt es nur, wenn du ihn startest oder erlaubst:

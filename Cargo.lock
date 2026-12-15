@@ -1241,6 +1241,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "faderust-send"
+version = "0.8.9"
+dependencies = [
+ "cpal",
+ "faderust-engine",
+]
+
+[[package]]
 name = "faderust-usbcable"
 version = "0.8.9"
 

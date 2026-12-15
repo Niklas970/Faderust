@@ -20,6 +20,7 @@ on:
       - .github/workflows/release.yml
       - .github/release-notes.md
       - installer/**
+      - crates/send/**
       - crates/gui/**
       - crates/core/**
 
@@ -101,9 +102,53 @@ jobs:
           path: release/*
           if-no-files-found: error
 
+  # faderust-send: sends a microphone to Faderust on another computer. Built
+  # for Linux and macOS (the other computer is not the Windows one).
+  send:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            name: linux-x86_64
+          - os: macos-latest
+            name: macos-universal
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+      - name: "Linux: ALSA headers"
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+      - name: Build (Linux)
+        if: runner.os == 'Linux'
+        run: cargo build --release -p faderust-send
+      - name: Build (macOS, both processors in one file)
+        if: runner.os == 'macOS'
+        run: |
+          cargo build --release -p faderust-send --target aarch64-apple-darwin
+          cargo build --release -p faderust-send --target x86_64-apple-darwin
+          mkdir -p target/release
+          lipo -create -output target/release/faderust-send \
+            target/aarch64-apple-darwin/release/faderust-send \
+            target/x86_64-apple-darwin/release/faderust-send
+      - name: Pack
+        run: |
+          mkdir pack
+          cp target/release/faderust-send pack/
+          tar -czf faderust-send-${{ matrix.name }}.tar.gz -C pack faderust-send
+      - uses: actions/upload-artifact@v7
+        with:
+          name: send-${{ matrix.name }}
+          path: faderust-send-*.tar.gz
+          if-no-files-found: error
+
   # Separate job so only it can write to the repository.
   release:
-    needs: installer
+    needs: [installer, send]
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -114,6 +159,11 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: release-files
+          path: release
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: send-*
+          merge-multiple: true
           path: release
       - name: Create release
         env:
@@ -134,7 +184,7 @@ jobs:
             > latest.json
           # Not a prerelease: the updater only sees the latest full release.
           gh release create "$TAG" "$setup" "$setup.sig" latest.json \
-            *.streamDeckPlugin \
+            *.streamDeckPlugin *.tar.gz \
             --title "$TITLE" \
             --notes-file "$GITHUB_WORKSPACE/.github/release-notes.md" \
             --target "$GITHUB_SHA" \
