@@ -2,9 +2,10 @@
 //! to Faderust on another computer, as VBAN (UDP, 16 bit).
 //!
 //! faderust-send --list
-//! faderust-send --to 192.168.1.20 [--device NAME] [--name Laptop]
+//! faderust-send [--device NAME]            (finds Faderust, asks for the code once)
+//! faderust-send --to 192.168.1.20 [--pair 123456]
 
-use std::net::{ToSocketAddrs, UdpSocket};
+use std::net::{IpAddr, ToSocketAddrs, UdpSocket};
 use std::process::ExitCode;
 use std::sync::mpsc;
 
@@ -12,20 +13,26 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{Device, FromSample, Sample, SampleFormat, SizedSample, StreamConfig};
 use faderust_engine::net::{encode, MAX_PACKET_FRAMES, PORT};
 
+mod link;
+
 const USAGE: &str = "faderust-send: sends an input device to Faderust on another computer (VBAN)
 
   faderust-send --list
-  faderust-send --to HOST[:PORT] [--device NAME] [--name STREAMNAME]
+  faderust-send [--device NAME] [--pair CODE] [--to HOST[:PORT]]
 
-  --to      address of the computer that runs Faderust (port 6980 by default)
+The first time: in Faderust choose Devices > Network > Start pairing, then run
+faderust-send and enter the code it shows (or give it with --pair). Faderust is
+found on the network by itself; --to is only needed when it is not found.
+
   --device  part of the input device's name (default: the default input)
-  --name    label of the stream (default: faderust-send)
+  --pair    the pairing code (asked for when needed)
+  --to      address of the computer that runs Faderust (port 6980 by default)
   --list    show the input devices";
 
 struct Args {
     to: Option<String>,
     device: Option<String>,
-    name: String,
+    pair: Option<String>,
     list: bool,
 }
 
@@ -33,7 +40,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, String> {
     let mut out = Args {
         to: None,
         device: None,
-        name: "faderust-send".into(),
+        pair: None,
         list: false,
     };
     let mut args = args;
@@ -43,7 +50,7 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, String> {
             "--list" => out.list = true,
             "--to" => out.to = Some(value("--to")?),
             "--device" => out.device = Some(value("--device")?),
-            "--name" => out.name = value("--name")?,
+            "--pair" => out.pair = Some(value("--pair")?),
             "-h" | "--help" => return Err(String::new()),
             other => return Err(format!("unknown option {other}")),
         }
@@ -135,6 +142,56 @@ where
         .map_err(|e| e.to_string())
 }
 
+/// Finds the Faderust computer and the pairing for it; pairs when there is
+/// none yet. Returns the address of the audio port and the token.
+fn connect(args: &Args) -> Result<(std::net::SocketAddr, String), String> {
+    let given: Option<(IpAddr, u16)> = match &args.to {
+        None => None,
+        Some(to) => {
+            let split = to
+                .rsplit_once(':')
+                .and_then(|(h, p)| p.parse::<u16>().ok().map(|p| (h, p)));
+            let (host, port) = split.unwrap_or((to.as_str(), PORT));
+            let addr = (host, port)
+                .to_socket_addrs()
+                .map_err(|e| format!("{to}: {e}"))?
+                .next()
+                .ok_or_else(|| format!("{to}: no address"))?;
+            Some((addr.ip(), addr.port()))
+        }
+    };
+    let found = link::search(given.map(|(ip, _)| ip))?;
+    let saved = link::saved();
+    let pc = found
+        .iter()
+        .find(|f| saved.iter().any(|(c, _)| *c == f.name))
+        .or_else(|| found.first())
+        .cloned();
+    let Some(pc) = pc else {
+        return Err(match given {
+            Some((ip, _)) => format!(
+                "{ip}: Faderust does not answer. Is the network input added in Faderust?"
+            ),
+            None => "Faderust was not found on the network. Is the network input added in Faderust? (--to <address> tries one address)".into(),
+        });
+    };
+    let port = given.map_or(PORT, |(_, p)| p);
+    let token = match saved.iter().find(|(c, _)| *c == pc.name) {
+        Some((_, t)) if args.pair.is_none() => t.clone(),
+        _ => {
+            let code = match &args.pair {
+                Some(c) => c.clone(),
+                None => link::ask_code(&pc.name)?,
+            };
+            let token = link::pair(pc.ip, &code, &link::own_name())?;
+            link::save(&pc.name, &token)?;
+            println!("Paired with \"{}\".", pc.name);
+            token
+        }
+    };
+    Ok((std::net::SocketAddr::new(pc.ip, port), token))
+}
+
 fn run() -> Result<(), String> {
     let args = parse_args(std::env::args().skip(1))?;
     let host = cpal::default_host();
@@ -144,19 +201,8 @@ fn run() -> Result<(), String> {
         }
         return Ok(());
     }
-    let to = args
-        .to
-        .ok_or("--to is missing (the address of the Faderust computer)")?;
-    let to = if to.contains(':') && !to.ends_with(']') && to.matches(':').count() == 1 {
-        to
-    } else {
-        format!("{to}:{PORT}")
-    };
-    let addr = to
-        .to_socket_addrs()
-        .map_err(|e| format!("{to}: {e}"))?
-        .next()
-        .ok_or_else(|| format!("{to}: no address"))?;
+    // Where the sound goes, and under which stream name (the pairing token).
+    let (addr, token) = connect(&args)?;
     let socket = UdpSocket::bind("0.0.0.0:0").map_err(|e| e.to_string())?;
     socket.connect(addr).map_err(|e| e.to_string())?;
 
@@ -172,7 +218,7 @@ fn run() -> Result<(), String> {
     };
     let packer = Packer {
         socket,
-        name: args.name,
+        name: token,
         rate,
         channels,
         pending: Vec::new(),
@@ -229,12 +275,12 @@ mod tests {
     #[test]
     fn options_are_read() {
         let a = parse_args(args(&[
-            "--to", "10.0.0.2", "--device", "usb", "--name", "L",
+            "--to", "10.0.0.2", "--device", "usb", "--pair", "123456",
         ]))
         .unwrap();
         assert_eq!(a.to.as_deref(), Some("10.0.0.2"));
         assert_eq!(a.device.as_deref(), Some("usb"));
-        assert_eq!(a.name, "L");
+        assert_eq!(a.pair.as_deref(), Some("123456"));
         assert!(parse_args(args(&["--list"])).unwrap().list);
     }
 

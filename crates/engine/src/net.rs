@@ -17,6 +17,8 @@ use std::time::{Duration, Instant};
 
 use crate::backend::InputCallback;
 
+pub mod pair;
+
 /// Id of the network input.
 pub const ID: &str = "net:vban";
 /// UDP port VBAN uses by default.
@@ -89,6 +91,14 @@ fn parse(p: &[u8]) -> Option<Packet<'_>> {
         frames,
         data: &data[..frames * width * channels],
     })
+}
+
+/// The stream name in a packet's header ("" for anything too short).
+fn stream_name(p: &[u8]) -> &str {
+    p.get(8..24)
+        .map(|n| n.split(|b| *b == 0).next().unwrap_or(&[]))
+        .and_then(|n| std::str::from_utf8(n).ok())
+        .unwrap_or("")
 }
 
 fn sample(format: u8, b: &[u8]) -> f32 {
@@ -212,6 +222,9 @@ impl Drop for NetStream {
 /// Starts listening on [`PORT`]; `data` gets stereo audio at [`RATE`].
 /// Fails when the port is in use.
 pub fn open(mut data: InputCallback) -> Result<NetStream, String> {
+    // So that senders can find this computer, also after a restart. A failure
+    // shows in the pairing window; the sound may still come from known senders.
+    let _ = pair::ensure_control();
     let socket = UdpSocket::bind(("0.0.0.0", PORT)).map_err(|e| format!("UDP {PORT}: {e}"))?;
     socket
         .set_read_timeout(Some(Duration::from_millis(5)))
@@ -237,7 +250,7 @@ pub fn open(mut data: InputCallback) -> Result<NetStream, String> {
                         }
                         None => true,
                     };
-                    if mine {
+                    if mine && pair::allowed(stream_name(&packet[..n])) {
                         if let Some(p) = parse(&packet[..n]) {
                             if sender.is_none_or(|(addr, _)| addr.ip() != from.ip()) {
                                 queue.clear();
@@ -314,6 +327,13 @@ mod tests {
         Resampler::new().push(&parsed, &mut out);
         assert_eq!(out.len(), 1);
         assert!((out[0][0] - 0.5).abs() < 1e-4 && (out[0][1] + 0.5).abs() < 1e-4);
+    }
+
+    #[test]
+    fn the_stream_name_is_read() {
+        let p = packet(3, 2, 1, &[0; 4], 1);
+        assert_eq!(stream_name(&p), "Stream1");
+        assert_eq!(stream_name(&p[..10]), "");
     }
 
     #[test]

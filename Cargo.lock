@@ -1231,6 +1231,7 @@ version = "0.8.9"
 dependencies = [
  "audioadapter-buffers",
  "cpal",
+ "getrandom 0.4.4",
  "hound",
  "nnnoiseless",
  "puremp3",

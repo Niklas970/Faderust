@@ -134,13 +134,15 @@ Hinweis: Das Kabel ist noch ein Test und auf wenig Hardware erprobt.
 
 ### Ton von einem anderen Rechner
 
-Faderust kann Ton von einem zweiten Rechner im Heimnetz (zum Beispiel ein Laptop mit Linux oder macOS) als Eingang annehmen. Es nutzt das offene Protokoll [VBAN](https://vb-audio.com/Voicemeeter/vban.htm) (UDP, Port 6980, nicht verschlüsselt: nur für ein vertrauenswürdiges Netz).
+Faderust kann Ton von einem zweiten Rechner im Heimnetz (zum Beispiel ein Laptop mit Linux oder macOS) als Eingang annehmen. Es nutzt das offene Format [VBAN](https://vb-audio.com/Voicemeeter/vban.htm) (UDP-Ports 6980 und 6981). Der Ton ist nicht verschlüsselt: nur für ein vertrauenswürdiges Netz.
 
 1. In Faderust **+ Eingang** → **Netzwerk (VBAN, UDP 6980)**. Beim ersten Mal fragt Windows nach der Freigabe für das Netzwerk.
-2. Auf dem anderen Rechner `faderust-send` vom [neuesten Release](https://github.com/Niklas970/faderust/releases/latest) laden (`linux-x86_64` oder `macos-universal`), entpacken und mit `./faderust-send --to <Adresse des Faderust-PCs>` starten. `--list` zeigt die Eingabegeräte, `--device <Teil des Namens>` wählt eines. Unter macOS vorher die Download-Markierung entfernen (`xattr -d com.apple.quarantine faderust-send`) und das Mikrofon erlauben.
-3. Für den Ton des ganzen Rechners statt eines Mikrofons: unter Linux `PULSE_SOURCE` auf eine „Monitor“-Quelle setzen (`pactl list short sources`), unter macOS den Ton über ein Loopback-Gerät wie BlackHole leiten und das mit `--device` wählen.
+2. Unter **Geräte** → **Verbindungen** → **Ton von anderem Rechner** auf **Koppeln starten** klicken. Zwei Minuten lang erscheint ein sechsstelliger Code.
+3. Auf dem anderen Rechner `faderust-send` vom [neuesten Release](https://github.com/Niklas970/faderust/releases/latest) laden (`linux-x86_64` oder `macos-universal`), entpacken und mit `./faderust-send` starten. Es findet den Faderust-PC selbst, fragt einmal nach dem Code und sendet dann das Standard-Mikrofon. Unter macOS vorher die Download-Markierung entfernen (`xattr -d com.apple.quarantine faderust-send`) und das Mikrofon erlauben. Wird der PC nicht gefunden, probiert `--to <Adresse>` eine Adresse.
+4. Beim nächsten Mal reicht `./faderust-send`. `--list` zeigt die Eingabegeräte, `--device <Teil des Namens>` wählt eines. **Entfernen** neben einem gekoppelten Gerät hebt die Kopplung auf.
+5. Für den Ton des ganzen Rechners statt eines Mikrofons: unter Linux `PULSE_SOURCE` auf eine „Monitor“-Quelle setzen (`pactl list short sources`), unter macOS den Ton über ein Loopback-Gerät wie BlackHole leiten und das mit `--device` wählen.
 
-Andere VBAN-Sender funktionieren ebenfalls. Auf echter Hardware noch nicht getestet.
+Faderust spielt nur Ton, dessen Stream-Name ein Kopplungs-Token ist; andere VBAN-Sender können also mitsenden, wenn sie dieses Token als Stream-Namen verwenden. Auf echter Hardware noch nicht getestet.
 
 ## Datenschutz
 
