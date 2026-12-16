@@ -103,7 +103,7 @@ jobs:
           if-no-files-found: error
 
   # faderust-send: sends a microphone to Faderust on another computer. Built
-  # for Linux and macOS (the other computer is not the Windows one).
+  # for Linux (macOS is not built for now).
   send:
     strategy:
       fail-fast: false
@@ -111,30 +111,15 @@ jobs:
         include:
           - os: ubuntu-latest
             name: linux-x86_64
-          - os: macos-latest
-            name: macos-universal
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: Swatinem/rust-cache@v2
       - name: "Linux: ALSA headers"
-        if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libasound2-dev
       - name: Build (Linux)
-        if: runner.os == 'Linux'
         run: cargo build --release -p faderust-send
-      - name: Build (macOS, both processors in one file)
-        if: runner.os == 'macOS'
-        run: |
-          cargo build --release -p faderust-send --target aarch64-apple-darwin
-          cargo build --release -p faderust-send --target x86_64-apple-darwin
-          mkdir -p target/release
-          lipo -create -output target/release/faderust-send \
-            target/aarch64-apple-darwin/release/faderust-send \
-            target/x86_64-apple-darwin/release/faderust-send
       - name: Pack
         run: |
           mkdir pack
