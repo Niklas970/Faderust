@@ -13,6 +13,7 @@ use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{Device, FromSample, Sample, SampleFormat, SizedSample, StreamConfig};
 use faderust_engine::net::{encode, MAX_PACKET_FRAMES, PORT};
 
+mod gui;
 mod link;
 
 const USAGE: &str = "faderust-send: sends an input device to Faderust on another computer (VBAN)
@@ -58,13 +59,13 @@ fn parse_args(args: impl Iterator<Item = String>) -> Result<Args, String> {
     Ok(out)
 }
 
-fn device_name(d: &Device) -> String {
+pub(crate) fn device_name(d: &Device) -> String {
     d.description()
         .map(|d| d.name().to_string())
         .unwrap_or_else(|_| "?".into())
 }
 
-fn pick(host: &cpal::Host, wanted: Option<&str>) -> Result<Device, String> {
+pub(crate) fn pick(host: &cpal::Host, wanted: Option<&str>) -> Result<Device, String> {
     match wanted {
         None => host
             .default_input_device()
@@ -110,7 +111,7 @@ impl Packer {
     }
 }
 
-fn start<T>(
+pub(crate) fn start<T>(
     device: &Device,
     config: StreamConfig,
     mut packer: Packer,
@@ -144,7 +145,7 @@ where
 
 /// Finds the Faderust computer and the pairing for it; pairs when there is
 /// none yet. Returns the address of the audio port and the token.
-fn connect(args: &Args) -> Result<(std::net::SocketAddr, String), String> {
+pub(crate) fn connect(args: &Args) -> Result<(std::net::SocketAddr, String), String> {
     let given: Option<(IpAddr, u16)> = match &args.to {
         None => None,
         Some(to) => {
@@ -203,10 +204,31 @@ fn run() -> Result<(), String> {
     }
     // Where the sound goes, and under which stream name (the pairing token).
     let (addr, token) = connect(&args)?;
+    let device = pick(&host, args.device.as_deref())?;
+    let (stream, errors) = open(&device, addr, token)?;
+    println!(
+        "Sending \"{}\" to {addr}. Press Ctrl+C to stop.",
+        device_name(&device)
+    );
+    // The stream runs on its own thread; here only its errors are waited for.
+    match errors.recv() {
+        Ok(e) => Err(e),
+        Err(_) => {
+            drop(stream);
+            Ok(())
+        }
+    }
+}
+
+/// Starts sending `device` to `addr` under the stream name `token`. The
+/// stream runs until it is dropped; errors come back on the receiver.
+pub(crate) fn open(
+    device: &Device,
+    addr: std::net::SocketAddr,
+    token: String,
+) -> Result<(cpal::Stream, mpsc::Receiver<String>), String> {
     let socket = UdpSocket::bind("0.0.0.0:0").map_err(|e| e.to_string())?;
     socket.connect(addr).map_err(|e| e.to_string())?;
-
-    let device = pick(&host, args.device.as_deref())?;
     let supported = device.default_input_config().map_err(|e| e.to_string())?;
     let rate = supported.sample_rate();
     let device_channels = supported.channels();
@@ -229,25 +251,27 @@ fn run() -> Result<(), String> {
     }
     let (tx, rx) = mpsc::channel();
     let stream = match supported.sample_format() {
-        SampleFormat::F32 => start::<f32>(&device, config, packer, tx),
-        SampleFormat::I16 => start::<i16>(&device, config, packer, tx),
-        SampleFormat::I32 => start::<i32>(&device, config, packer, tx),
-        SampleFormat::U16 => start::<u16>(&device, config, packer, tx),
+        SampleFormat::F32 => start::<f32>(device, config, packer, tx),
+        SampleFormat::I16 => start::<i16>(device, config, packer, tx),
+        SampleFormat::I32 => start::<i32>(device, config, packer, tx),
+        SampleFormat::U16 => start::<u16>(device, config, packer, tx),
         other => Err(format!("unsupported sample format {other:?}")),
     }?;
     stream.play().map_err(|e| e.to_string())?;
-    println!(
-        "Sending \"{}\" ({rate} Hz, {channels} ch) to {addr}. Press Ctrl+C to stop.",
-        device_name(&device)
-    );
-    // The stream runs on its own thread; here only its errors are waited for.
-    match rx.recv() {
-        Ok(e) => Err(e),
-        Err(_) => Ok(()),
-    }
+    Ok((stream, rx))
 }
 
 fn main() -> ExitCode {
+    // Without options the window opens; with options it is the command line.
+    if std::env::args().len() <= 1 {
+        return match gui::run() {
+            Ok(()) => ExitCode::SUCCESS,
+            Err(e) => {
+                eprintln!("faderust-send: {e}");
+                ExitCode::FAILURE
+            }
+        };
+    }
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {

@@ -1247,6 +1247,7 @@ version = "0.8.9"
 dependencies = [
  "cpal",
  "faderust-engine",
+ "iced",
 ]
 
 [[package]]
