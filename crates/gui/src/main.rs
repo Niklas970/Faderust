@@ -5549,11 +5549,10 @@ fn win_maximized(_: u64) -> bool {
 }
 
 /// Moves the dialog window to the middle of the main window, in physical
-/// pixels, and keeps it on the monitor the main window is on.
+/// pixels.
 #[cfg(windows)]
 fn center_over(main: u64, dialog: u64) {
     use windows::Win32::Foundation::{HWND, RECT};
-    use windows::Win32::Graphics::Gdi::*;
     use windows::Win32::UI::WindowsAndMessaging::*;
     if main == 0 || dialog == 0 {
         return;
@@ -5570,17 +5569,8 @@ fn center_over(main: u64, dialog: u64) {
             return;
         }
         let (dw, dh) = (rd.right - rd.left, rd.bottom - rd.top);
-        let mut x = rm.left + ((rm.right - rm.left) - dw) / 2;
-        let mut y = rm.top + ((rm.bottom - rm.top) - dh) / 2;
-        let mut info = MONITORINFO {
-            cbSize: std::mem::size_of::<MONITORINFO>() as u32,
-            ..Default::default()
-        };
-        if GetMonitorInfoW(MonitorFromWindow(m, MONITOR_DEFAULTTONEAREST), &mut info).as_bool() {
-            let w = info.rcWork;
-            x = x.min(w.right - dw).max(w.left);
-            y = y.min(w.bottom - dh).max(w.top);
-        }
+        let x = rm.left + ((rm.right - rm.left) - dw) / 2;
+        let y = rm.top + ((rm.bottom - rm.top) - dh) / 2;
         let _ = SetWindowPos(
             d,
             None,
