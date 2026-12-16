@@ -11,6 +11,7 @@ use std::sync::mpsc;
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{Device, FromSample, Sample, SampleFormat, SizedSample, StreamConfig};
+use faderust_engine::net::secure;
 use faderust_engine::net::{encode, MAX_PACKET_FRAMES, PORT};
 
 mod gui;
@@ -83,6 +84,7 @@ pub(crate) fn pick(host: &cpal::Host, wanted: Option<&str>) -> Result<Device, St
 /// Keeps what the device delivers until a packet is full, then sends it.
 struct Packer {
     socket: UdpSocket,
+    key: [u8; 32],
     name: String,
     rate: u32,
     channels: usize,
@@ -102,8 +104,10 @@ impl Packer {
                 self.channels,
                 &self.pending[..size],
             ) {
-                // A lost packet is a gap in the sound, nothing to retry.
-                let _ = self.socket.send(&p);
+                // Sealed with the pairing's key; a lost packet is a gap, not retried.
+                if let Some(sealed) = secure::seal_packet(&self.key, &p) {
+                    let _ = self.socket.send(&sealed);
+                }
             }
             self.counter = self.counter.wrapping_add(1);
             self.pending.drain(..size);
@@ -145,7 +149,7 @@ where
 
 /// Finds the Faderust computer and the pairing for it; pairs when there is
 /// none yet. Returns the address of the audio port and the token.
-pub(crate) fn connect(args: &Args) -> Result<(std::net::SocketAddr, String), String> {
+pub(crate) fn connect(args: &Args) -> Result<(std::net::SocketAddr, String, String), String> {
     let given: Option<(IpAddr, u16)> = match &args.to {
         None => None,
         Some(to) => {
@@ -165,7 +169,7 @@ pub(crate) fn connect(args: &Args) -> Result<(std::net::SocketAddr, String), Str
     let saved = link::saved();
     let pc = found
         .iter()
-        .find(|f| saved.iter().any(|(c, _)| *c == f.name))
+        .find(|f| saved.iter().any(|(c, _, _)| *c == f.name))
         .or_else(|| found.first())
         .cloned();
     let Some(pc) = pc else {
@@ -177,20 +181,20 @@ pub(crate) fn connect(args: &Args) -> Result<(std::net::SocketAddr, String), Str
         });
     };
     let port = given.map_or(PORT, |(_, p)| p);
-    let token = match saved.iter().find(|(c, _)| *c == pc.name) {
-        Some((_, t)) if args.pair.is_none() => t.clone(),
+    let (token, key) = match saved.iter().find(|(c, _, _)| *c == pc.name) {
+        Some((_, t, k)) if args.pair.is_none() => (t.clone(), k.clone()),
         _ => {
             let code = match &args.pair {
                 Some(c) => c.clone(),
                 None => link::ask_code(&pc.name)?,
             };
-            let token = link::pair(pc.ip, &code, &link::own_name())?;
-            link::save(&pc.name, &token)?;
+            let (token, key) = link::pair(pc.ip, &pc.name, &code, &link::own_name())?;
+            link::save(&pc.name, &token, &key)?;
             println!("Paired with \"{}\".", pc.name);
-            token
+            (token, key)
         }
     };
-    Ok((std::net::SocketAddr::new(pc.ip, port), token))
+    Ok((std::net::SocketAddr::new(pc.ip, port), token, key))
 }
 
 fn run() -> Result<(), String> {
@@ -203,9 +207,9 @@ fn run() -> Result<(), String> {
         return Ok(());
     }
     // Where the sound goes, and under which stream name (the pairing token).
-    let (addr, token) = connect(&args)?;
+    let (addr, token, key) = connect(&args)?;
     let device = pick(&host, args.device.as_deref())?;
-    let (stream, errors) = open(&device, addr, token)?;
+    let (stream, errors) = open(&device, addr, token, key)?;
     println!(
         "Sending \"{}\" to {addr}. Press Ctrl+C to stop.",
         device_name(&device)
@@ -226,7 +230,11 @@ pub(crate) fn open(
     device: &Device,
     addr: std::net::SocketAddr,
     token: String,
+    key_hex: String,
 ) -> Result<(cpal::Stream, mpsc::Receiver<String>), String> {
+    let key: [u8; 32] = secure::from_hex(&key_hex)
+        .and_then(|k| k.try_into().ok())
+        .ok_or("the saved pairing has no valid key: pair again")?;
     let socket = UdpSocket::bind("0.0.0.0:0").map_err(|e| e.to_string())?;
     socket.connect(addr).map_err(|e| e.to_string())?;
     let supported = device.default_input_config().map_err(|e| e.to_string())?;
@@ -240,6 +248,7 @@ pub(crate) fn open(
     };
     let packer = Packer {
         socket,
+        key,
         name: token,
         rate,
         channels,

@@ -134,7 +134,7 @@ Note: the cable is still an experiment and has been tested on little hardware.
 
 ### Audio from another computer
 
-Faderust can take sound from a second computer in your home network (a laptop on Linux or macOS, for example) as an input. It uses the open [VBAN](https://vb-audio.com/Voicemeeter/vban.htm) format (UDP ports 6980 and 6981). The sound is not encrypted: for a trusted network only.
+Faderust can take sound from a second computer in your home network (a laptop on Linux or macOS, for example) as an input. It uses the open [VBAN](https://vb-audio.com/Voicemeeter/vban.htm) format (UDP ports 6980 and 6981). The sound is encrypted: pairing uses SPAKE2 with the code, and each packet is sealed with ChaCha20-Poly1305.
 
 1. In Faderust, **+ Input** → **Network (VBAN, UDP 6980)**. The first time, Windows asks to allow the network access.
 2. Under **Devices** → **Connections** → **Sound from another computer** click **Start pairing**. A six digit code appears for two minutes.

@@ -2434,7 +2434,7 @@ fn settings(app: &App) -> Element<'_, Message> {
 fn net_section(app: &App) -> Element<'_, Message> {
     use faderust_core::net::pair;
     let mut col = column![hint(
-        "Ton von einem anderen Rechner im Heimnetz (Linux, Mac, Windows) als Eingang. Auf dem anderen Rechner läuft faderust-send; es findet diesen PC selbst. Gekoppelt wird einmal mit einem Code, danach nimmt Faderust nur noch Ton von gekoppelten Geräten an. Der Ton selbst wird nicht verschlüsselt: nur für ein vertrauenswürdiges Netz.",
+        "Ton von einem anderen Rechner im Heimnetz (Linux, Mac, Windows) als Eingang. Auf dem anderen Rechner läuft faderust-send; es findet diesen PC selbst. Gekoppelt wird einmal mit einem Code, danach nimmt Faderust nur noch Ton von gekoppelten Geräten an. Der Ton wird verschlüsselt, der Code wird per SPAKE2 geprüft.",
     )]
     .spacing(10);
     match pair::pairing() {

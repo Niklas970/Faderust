@@ -261,7 +261,8 @@ pub struct Prefs {
     /// stays the size it has when it is not.
     pub win_max: bool,
     /// Senders paired with the network input: (token, name).
-    pub net_paired: Vec<[String; 2]>,
+    /// Paired senders: token, name, audio key (hex).
+    pub net_paired: Vec<[String; 3]>,
     /// "desk" or "matrix".
     pub view: String,
     /// Seconds of silence after which a program leaves the desk; `None` is the default.

@@ -134,7 +134,7 @@ Hinweis: Das Kabel ist noch ein Test und auf wenig Hardware erprobt.
 
 ### Ton von einem anderen Rechner
 
-Faderust kann Ton von einem zweiten Rechner im Heimnetz (zum Beispiel ein Laptop mit Linux oder macOS) als Eingang annehmen. Es nutzt das offene Format [VBAN](https://vb-audio.com/Voicemeeter/vban.htm) (UDP-Ports 6980 und 6981). Der Ton ist nicht verschlüsselt: nur für ein vertrauenswürdiges Netz.
+Faderust kann Ton von einem zweiten Rechner im Heimnetz (zum Beispiel ein Laptop mit Linux oder macOS) als Eingang annehmen. Es nutzt das offene Format [VBAN](https://vb-audio.com/Voicemeeter/vban.htm) (UDP-Ports 6980 und 6981). Der Ton ist verschlüsselt: Das Koppeln läuft über SPAKE2 mit dem Code, jedes Paket wird mit ChaCha20-Poly1305 versiegelt.
 
 1. In Faderust **+ Eingang** → **Netzwerk (VBAN, UDP 6980)**. Beim ersten Mal fragt Windows nach der Freigabe für das Netzwerk.
 2. Unter **Geräte** → **Verbindungen** → **Ton von anderem Rechner** auf **Koppeln starten** klicken. Zwei Minuten lang erscheint ein sechsstelliger Code.

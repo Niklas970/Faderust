@@ -15,7 +15,7 @@ pub struct Sender {
     devices: Vec<String>,
     device: Option<String>,
     found: Vec<Found>,
-    saved: Vec<(String, String)>,
+    saved: Vec<(String, String, String)>,
     computer: Option<String>,
     code: String,
     searching: bool,
@@ -33,7 +33,7 @@ pub enum Message {
     Computer(String),
     Code(String),
     Start,
-    Paired(Result<(String, String), String>),
+    Paired(Result<(String, String, String), String>),
     Stop,
     Ended(u32, String),
 }
@@ -103,8 +103,8 @@ fn update(s: &mut Sender, m: Message) -> Task<Message> {
         }
         Message::Start => start(s),
         Message::Paired(res) => match res {
-            Ok((computer, token)) => {
-                let _ = link::save(&computer, &token);
+            Ok((computer, token, key)) => {
+                let _ = link::save(&computer, &token, &key);
                 s.saved = link::saved();
                 s.code.clear();
                 s.status = format!("Gekoppelt mit \"{computer}\".");
@@ -144,8 +144,8 @@ fn start(s: &mut Sender) -> Task<Message> {
         s.status = "Der Rechner antwortet nicht. Erneut suchen?".into();
         return Task::none();
     };
-    if let Some((_, token)) = s.saved.iter().find(|(c, _)| *c == computer).cloned() {
-        return begin(s, found, token);
+    if let Some((_, token, key)) = s.saved.iter().find(|(c, _, _)| *c == computer).cloned() {
+        return begin(s, found, token, key);
     }
     if s.code.len() != 6 {
         s.status = format!("Koppeln: Code von \"{computer}\" eingeben (6 Ziffern).");
@@ -155,14 +155,14 @@ fn start(s: &mut Sender) -> Task<Message> {
     s.status = "Koppeln …".into();
     Task::perform(
         async move {
-            let token = link::pair(found.ip, &code, &link::own_name())?;
-            Ok((computer, token))
+            let (token, key) = link::pair(found.ip, &computer, &code, &link::own_name())?;
+            Ok((computer, token, key))
         },
         Message::Paired,
     )
 }
 
-fn begin(s: &mut Sender, found: Found, token: String) -> Task<Message> {
+fn begin(s: &mut Sender, found: Found, token: String, key: String) -> Task<Message> {
     let host = cpal::default_host();
     let Some(device): Option<Device> = s
         .device
@@ -174,7 +174,7 @@ fn begin(s: &mut Sender, found: Found, token: String) -> Task<Message> {
         return Task::none();
     };
     let addr = std::net::SocketAddr::new(found.ip, faderust_engine::net::PORT);
-    match open(&device, addr, token) {
+    match open(&device, addr, token, key) {
         Ok((stream, errors)) => {
             s.stream = Some(stream);
             s.generation += 1;
@@ -202,7 +202,7 @@ fn view(s: &Sender) -> Element<'_, Message> {
     let need_code = s
         .computer
         .as_ref()
-        .is_some_and(|c| !s.saved.iter().any(|(n, _)| n == c));
+        .is_some_and(|c| !s.saved.iter().any(|(n, _, _)| n == c));
     let mut body = column![
         text("Ton an Faderust senden").size(20),
         row![

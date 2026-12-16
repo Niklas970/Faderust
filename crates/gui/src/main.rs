@@ -1714,7 +1714,7 @@ impl App {
             prefs
                 .net_paired
                 .iter()
-                .map(|p| (p[0].clone(), p[1].clone()))
+                .map(|p| (p[0].clone(), p[1].clone(), p[2].clone()))
                 .collect(),
         );
         faderust_core::net::pair::set_computer(
@@ -2528,9 +2528,9 @@ impl App {
                 let net = faderust_core::net::pair::version();
                 if net != self.net_ver {
                     self.net_ver = net;
-                    let list: Vec<[String; 2]> = faderust_core::net::pair::paired()
+                    let list: Vec<[String; 3]> = faderust_core::net::pair::export()
                         .into_iter()
-                        .map(|(t, n)| [t, n])
+                        .map(|(t, n, k)| [t, n, k])
                         .collect();
                     let mut prefs = self.prefs.clone();
                     prefs.net_paired = list;

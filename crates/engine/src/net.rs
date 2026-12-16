@@ -18,6 +18,7 @@ use std::time::{Duration, Instant};
 use crate::backend::InputCallback;
 
 pub mod pair;
+pub mod secure;
 
 /// Id of the network input.
 pub const ID: &str = "net:vban";
@@ -250,8 +251,15 @@ pub fn open(mut data: InputCallback) -> Result<NetStream, String> {
                         }
                         None => true,
                     };
-                    if mine && pair::allowed(stream_name(&packet[..n])) {
-                        if let Some(p) = parse(&packet[..n]) {
+                    // Only sound sealed with the key of a paired sender is played.
+                    let plain = if mine {
+                        pair::key(stream_name(&packet[..n]))
+                            .and_then(|k| secure::open_packet(&k, &packet[..n]))
+                    } else {
+                        None
+                    };
+                    if let Some(plain) = plain {
+                        if let Some(p) = parse(&plain) {
                             if sender.is_none_or(|(addr, _)| addr.ip() != from.ip()) {
                                 queue.clear();
                                 buffering = true;
