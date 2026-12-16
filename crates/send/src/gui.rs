@@ -4,7 +4,7 @@
 use cpal::traits::HostTrait;
 use cpal::Device;
 use iced::widget::{button, column, pick_list, row, text, text_input};
-use iced::{Element, Length, Task};
+use iced::{Color, Element, Length, Task, Theme};
 
 use crate::link::{self, Found};
 use crate::{device_name, open};
@@ -44,9 +44,26 @@ pub enum Message {
 pub fn run() -> Result<(), String> {
     iced::application(boot, update, view)
         .title("Faderust Sender")
+        .theme(theme)
         .window_size((440.0, 400.0))
         .run()
         .map_err(|e| e.to_string())
+}
+
+/// The Faderust look: black ground, orange accent, signal green for "ok".
+fn theme(_: &Sender) -> Theme {
+    let rgb = |r: u8, g: u8, b: u8| Color::from_rgb8(r, g, b);
+    Theme::custom(
+        "Faderust".to_string(),
+        iced::theme::Palette {
+            background: Color::BLACK,
+            text: rgb(236, 238, 241),
+            primary: rgb(0xff, 0x8a, 0x1f),
+            success: rgb(0x00, 0xe6, 0x76),
+            warning: rgb(226, 177, 60),
+            danger: rgb(224, 82, 75),
+        },
+    )
 }
 
 fn boot() -> (Sender, Task<Message>) {
