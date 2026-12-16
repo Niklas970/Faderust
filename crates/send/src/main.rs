@@ -74,31 +74,32 @@ pub(crate) struct Source {
     pub loopback: bool,
 }
 
-/// The list the window and `--list` show. Computer sound comes first.
+/// The list the window and `--list` show: only the computer's own sound.
+/// Windows: the output devices, read in loopback. Linux: the "monitor"
+/// inputs. Microphones are left out on purpose.
 pub(crate) fn sources(host: &cpal::Host) -> Vec<Source> {
     let mut out = Vec::new();
-    if let Ok(outputs) = host.output_devices() {
-        for d in outputs {
-            out.push(Source {
-                label: format!("Computer-Audio: {}", device_name(&d)),
-                device: d,
-                loopback: true,
-            });
+    if cfg!(windows) {
+        if let Ok(outputs) = host.output_devices() {
+            for d in outputs {
+                out.push(Source {
+                    label: format!("Computer-Audio: {}", device_name(&d)),
+                    device: d,
+                    loopback: true,
+                });
+            }
         }
     }
     if let Ok(inputs) = host.input_devices() {
         for d in inputs {
             let name = device_name(&d);
-            let monitor = name.to_lowercase().contains("monitor");
-            out.push(Source {
-                label: if monitor {
-                    format!("Computer-Audio: {name}")
-                } else {
-                    format!("Eingang: {name}")
-                },
-                device: d,
-                loopback: false,
-            });
+            if name.to_lowercase().contains("monitor") {
+                out.push(Source {
+                    label: format!("Computer-Audio: {name}"),
+                    device: d,
+                    loopback: false,
+                });
+            }
         }
     }
     out
