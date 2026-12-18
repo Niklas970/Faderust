@@ -21,7 +21,7 @@
     "@rollup/plugin-commonjs": "^29.1.0",
     "@rollup/plugin-node-resolve": "^16.0.3",
     "@rollup/plugin-terser": "^1.1.0",
-    "@rollup/plugin-typescript": "^12.3.1",
+    "@rollup/plugin-typescript": "^12.4.0",
     "@tsconfig/node24": "^24.0.6",
     "@types/node": "^26.6.11",
     "@types/ws": "^8.18.2",
