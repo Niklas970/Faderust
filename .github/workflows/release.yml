@@ -82,6 +82,7 @@ jobs:
             -d "Version=$VERSION" \
             -d "Exe=$(cygpath -aw target/release/faderust.exe)" \
             -d "Resources=$(cygpath -aw stage/resources)" \
+            -d "Icon=$(cygpath -aw installer/icon.ico)" \
             -o "Faderust_${VERSION}_x64.msi" \
             installer/faderust.wxs
       # The in-app updater checks this signature. Pull request runs do not get
