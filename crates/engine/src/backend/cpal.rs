@@ -13,10 +13,9 @@ use super::{
 /// Frames converted per step between device samples and `f32`.
 const CONVERT_FRAMES: usize = 1024;
 
-/// Ids of programs recorded as inputs: `app:` and the executable, e.g.
-/// `app:spotify.exe`. They are listed with the input devices while the
-/// program plays audio (Windows only).
-pub const PROGRAM_PREFIX: &str = "app:";
+/// Ids of programs recorded as inputs (`app:spotify.exe`), listed with the
+/// input devices while the program plays audio (Windows and Linux).
+pub use super::PROGRAM_PREFIX;
 
 /// A device stream, or on Windows a program recording.
 pub enum CpalStream {
@@ -27,6 +26,9 @@ pub enum CpalStream {
     Net(crate::net::NetStream),
     #[cfg(windows)]
     Program(crate::apps::capture::ProgramCapture),
+    /// Linux: a helper process talking to PulseAudio / PipeWire.
+    #[cfg(target_os = "linux")]
+    Pulse(super::pulse::PulseStream),
 }
 
 #[cfg(windows)]
@@ -42,8 +44,26 @@ fn program_inputs() -> Vec<DeviceInfo> {
         .collect()
 }
 
+/// Inputs that need no device: the soundboard and audio from the network.
+fn virtual_inputs() -> Vec<DeviceInfo> {
+    vec![
+        DeviceInfo {
+            id: crate::soundboard::ID.into(),
+            name: "Soundboard".into(),
+        },
+        DeviceInfo {
+            id: crate::net::ID.into(),
+            name: format!("Netzwerk (VBAN, UDP {})", crate::net::PORT),
+        },
+    ]
+}
+
 pub struct CpalBackend {
     host: Host,
+    /// Linux: a Pulse / PipeWire server is there, so it is used instead of
+    /// ALSA.
+    #[cfg(target_os = "linux")]
+    pulse: bool,
 }
 
 impl Default for CpalBackend {
@@ -56,6 +76,8 @@ impl CpalBackend {
     pub fn new() -> Self {
         Self {
             host: ::cpal::default_host(),
+            #[cfg(target_os = "linux")]
+            pulse: super::pulse::available(),
         }
     }
 
@@ -94,6 +116,13 @@ impl AudioBackend for CpalBackend {
     type Stream = CpalStream;
 
     fn input_devices(&self) -> Result<Vec<DeviceInfo>, BackendError> {
+        #[cfg(target_os = "linux")]
+        if self.pulse {
+            let mut list = super::pulse::infos(super::pulse::sources(), true);
+            list.extend(super::pulse::program_inputs());
+            list.extend(virtual_inputs());
+            return Ok(list);
+        }
         #[allow(unused_mut)]
         let mut list: Vec<DeviceInfo> = self
             .host
@@ -103,18 +132,15 @@ impl AudioBackend for CpalBackend {
             .collect();
         #[cfg(windows)]
         list.extend(program_inputs());
-        list.push(DeviceInfo {
-            id: crate::soundboard::ID.into(),
-            name: "Soundboard".into(),
-        });
-        list.push(DeviceInfo {
-            id: crate::net::ID.into(),
-            name: format!("Netzwerk (VBAN, UDP {})", crate::net::PORT),
-        });
+        list.extend(virtual_inputs());
         Ok(list)
     }
 
     fn output_devices(&self) -> Result<Vec<DeviceInfo>, BackendError> {
+        #[cfg(target_os = "linux")]
+        if self.pulse {
+            return Ok(super::pulse::infos(super::pulse::sinks(), false));
+        }
         Ok(self
             .host
             .output_devices()
@@ -124,10 +150,32 @@ impl AudioBackend for CpalBackend {
     }
 
     fn default_input(&self) -> Option<DeviceInfo> {
+        #[cfg(target_os = "linux")]
+        if self.pulse {
+            // The default recorder is a monitor when no microphone is there;
+            // mixing that back into the output would loop, so it is no default.
+            let id = super::pulse::default_source()?;
+            return super::pulse::infos(
+                super::pulse::sources()
+                    .into_iter()
+                    .filter(|n| !n.monitor)
+                    .collect(),
+                false,
+            )
+            .into_iter()
+            .find(|d| d.id == id);
+        }
         info(&self.host.default_input_device()?)
     }
 
     fn default_output(&self) -> Option<DeviceInfo> {
+        #[cfg(target_os = "linux")]
+        if self.pulse {
+            let id = super::pulse::default_sink()?;
+            return super::pulse::infos(super::pulse::sinks(), false)
+                .into_iter()
+                .find(|d| d.id == id);
+        }
         info(&self.host.default_output_device()?)
     }
 
@@ -144,6 +192,10 @@ impl AudioBackend for CpalBackend {
                 channels: crate::net::CHANNELS,
             });
         }
+        #[cfg(target_os = "linux")]
+        if self.pulse {
+            return Ok(super::pulse::format());
+        }
         #[cfg(windows)]
         if id.starts_with(PROGRAM_PREFIX) {
             return Ok(StreamFormat {
@@ -159,6 +211,11 @@ impl AudioBackend for CpalBackend {
     }
 
     fn output_format(&self, id: &str) -> Result<StreamFormat, BackendError> {
+        #[cfg(target_os = "linux")]
+        if self.pulse {
+            let _ = id;
+            return Ok(super::pulse::format());
+        }
         let c = self.device(id)?.default_output_config().map_err(err)?;
         Ok(StreamFormat {
             sample_rate: c.sample_rate(),
@@ -182,6 +239,14 @@ impl AudioBackend for CpalBackend {
             return crate::net::open(data)
                 .map(CpalStream::Net)
                 .map_err(BackendError);
+        }
+        #[cfg(target_os = "linux")]
+        if self.pulse {
+            return match id.strip_prefix(PROGRAM_PREFIX) {
+                Some(exe) => super::pulse::open_program(exe, data, error),
+                None => super::pulse::open_input(id, data, error),
+            }
+            .map(CpalStream::Pulse);
         }
         #[cfg(windows)]
         if let Some(exe) = id.strip_prefix(PROGRAM_PREFIX) {
@@ -209,6 +274,11 @@ impl AudioBackend for CpalBackend {
         data: OutputCallback,
         error: ErrorCallback,
     ) -> Result<CpalStream, BackendError> {
+        #[cfg(target_os = "linux")]
+        if self.pulse {
+            let _ = format;
+            return super::pulse::open_output(id, data, error).map(CpalStream::Pulse);
+        }
         let device = self.device(id)?;
         let sample_format = device.default_output_config().map_err(err)?.sample_format();
         let stream = match sample_format {
@@ -228,6 +298,11 @@ impl AudioBackend for CpalBackend {
         #[cfg(windows)]
         if let Some(endpoint) = id.strip_prefix("wasapi:") {
             return crate::apps::wasapi::is_bluetooth(endpoint).unwrap_or(true);
+        }
+        // Linux: the same, Bluetooth gives its device up, a wired one stays.
+        #[cfg(target_os = "linux")]
+        if self.pulse {
+            return id.contains("bluez");
         }
         let _ = id;
         true

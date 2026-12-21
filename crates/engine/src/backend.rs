@@ -4,6 +4,12 @@ use std::fmt;
 
 #[cfg(feature = "cpal")]
 pub mod cpal;
+#[cfg(target_os = "linux")]
+pub mod pulse;
+
+/// Ids of programs recorded as inputs: `app:` and the executable, e.g.
+/// `app:spotify.exe`.
+pub const PROGRAM_PREFIX: &str = "app:";
 
 /// A device as listed by a backend.
 #[derive(Debug, Clone, PartialEq, Eq)]

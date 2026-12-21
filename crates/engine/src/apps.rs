@@ -12,6 +12,8 @@ pub mod capture;
 #[cfg(windows)]
 pub mod icon;
 pub mod png;
+#[cfg(target_os = "linux")]
+pub mod pulse;
 #[cfg(windows)]
 pub mod wasapi;
 
