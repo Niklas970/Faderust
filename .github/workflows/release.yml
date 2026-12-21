@@ -78,7 +78,7 @@ jobs:
         run: |
           dotnet tool install --global wix --version 5.0.2
           export PATH="$PATH:$USERPROFILE/.dotnet/tools"
-          wix build -arch x64 -sval \
+          wix build -arch x64 \
             -d "Version=$VERSION" \
             -d "Exe=$(cygpath -aw target/release/faderust.exe)" \
             -d "Resources=$(cygpath -aw stage/resources)" \
