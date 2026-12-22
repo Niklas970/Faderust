@@ -4750,7 +4750,7 @@ impl App {
         let slim = compact && extra.is_none();
         let mut r = row![].spacing(12).align_y(Vertical::Center);
         if !compact {
-            r = r.push(text(label).size(12).font(BOLD).color(muted_color()));
+            r = r.push(text(label).size(12).font(BOLD).color(Self::note_color()));
         }
         if let Some(e) = extra {
             r = r.push(e);
