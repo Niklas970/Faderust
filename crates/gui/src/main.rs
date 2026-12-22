@@ -4137,7 +4137,52 @@ impl App {
         }
     }
 
-    fn readout(&self, db: f32, muted: bool) -> Element<'static, Message> {
+    /// The level under a fader. The network strip (`remote`) has pause / play
+    /// for the sending computer next to it; the line is as high on every
+    /// strip, so the faders stay level.
+    fn value_line(
+        &self,
+        db: f32,
+        muted: bool,
+        remote: bool,
+        narrow: bool,
+    ) -> Element<'static, Message> {
+        let value = (!self.is_mini() && !self.prefs.hide_readout)
+            .then(|| self.readout(db, muted, remote && narrow));
+        let play = (remote && !self.is_mini()).then(|| {
+            let icon = Canvas::new(icons::Icon {
+                glyph: icons::Glyph::PlayPause,
+                color: if text_color().r > 0.5 {
+                    accent_light()
+                } else {
+                    accent()
+                },
+                on: false,
+            })
+            .width(14)
+            .height(14);
+            dialogs::tip(
+                button(container(icon).center(Length::Fill))
+                    .width(26)
+                    .height(24)
+                    .padding(0)
+                    .on_press(Message::NetPlayPause)
+                    .style(key(Look::Secondary)),
+                "Pause / Weiter",
+            )
+        });
+        if value.is_none() && play.is_none() {
+            return space().height(0).into();
+        }
+        let line = row![].extend(value).extend(play);
+        container(line.spacing(6).align_y(Vertical::Center))
+            .height(26)
+            .center_x(Length::Fill)
+            .align_y(Vertical::Center)
+            .into()
+    }
+
+    fn readout(&self, db: f32, muted: bool, compact: bool) -> Element<'static, Message> {
         let value = text(if db <= scale::OFF {
             "−∞ dB".to_string()
         } else {
@@ -4170,9 +4215,9 @@ impl App {
                 })
                 .center(),
         )
-        .width(88)
+        .width(if compact { 66 } else { 88 })
         .padding([4, 0])
-        .center_x(88)
+        .center_x(if compact { 66 } else { 88 })
         .style(move |_| container::Style {
             background: Some(Background::Color(match lcd {
                 Some(c) => style::mix(c, Color::BLACK, 0.9),
@@ -4527,31 +4572,9 @@ impl App {
                     },
                 ));
             }
-            if remote {
-                r = r.push(cell(
-                    icons::Glyph::PlayPause,
-                    Message::NetPlayPause,
-                    Look::Secondary,
-                    "Pause / Weiter",
-                ));
-            }
             r.into()
         } else {
-            let mute = Self::mute_button(s.muted, Message::Mute(i), "MUTE");
-            let mute: Element<'_, Message> = if remote && !self.is_mini() {
-                let play = button(Self::key_icon(icons::Glyph::PlayPause, Look::Secondary))
-                    .width(28)
-                    .height(32)
-                    .padding(0)
-                    .on_press(Message::NetPlayPause)
-                    .style(key(Look::Secondary));
-                row![mute, dialogs::tip(play, "Pause / Weiter")]
-                    .spacing(3)
-                    .into()
-            } else {
-                mute
-            };
-            column![mute, foot]
+            column![Self::mute_button(s.muted, Message::Mute(i), "MUTE"), foot]
                 .spacing(8)
                 .align_x(Horizontal::Center)
                 .into()
@@ -4581,11 +4604,7 @@ impl App {
                 self.strip_name(s, i),
                 top,
                 fader,
-                if self.is_mini() || self.prefs.hide_readout {
-                    Element::from(space().height(0))
-                } else {
-                    self.readout(s.db, s.muted)
-                },
+                self.value_line(s.db, s.muted, remote, narrow),
                 bottom,
             ]
             .spacing(8)
@@ -4696,11 +4715,7 @@ impl App {
                 },
                 tag,
                 fader,
-                if self.is_mini() || self.prefs.hide_readout {
-                    Element::from(space().height(0))
-                } else {
-                    self.readout(m.db, m.muted)
-                },
+                self.value_line(m.db, m.muted, false, self.slim()),
                 if self.prefs.button_row && !self.is_mini() {
                     // Same height as the one-row keys of the strips.
                     Element::from(
