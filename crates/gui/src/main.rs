@@ -4159,12 +4159,12 @@ impl App {
                 },
                 on: false,
             })
-            .width(14)
-            .height(14);
+            .width(20)
+            .height(20);
             dialogs::tip(
                 button(container(icon).center(Length::Fill))
-                    .width(26)
-                    .height(24)
+                    .width(38)
+                    .height(30)
                     .padding(0)
                     .on_press(Message::NetPlayPause)
                     .style(key(Look::Secondary)),
@@ -4176,7 +4176,7 @@ impl App {
         }
         let line = row![].extend(value).extend(play);
         container(line.spacing(6).align_y(Vertical::Center))
-            .height(26)
+            .height(32)
             .center_x(Length::Fill)
             .align_y(Vertical::Center)
             .into()
