@@ -4005,21 +4005,6 @@ impl App {
         let mut col = column![].spacing(4).width(Length::Fill);
         let full = !self.is_mini();
         let cross_up = self.prefs.strip_head && full && s.program;
-        // The network input's strip carries pause / play for the sender.
-        let mut remote = (i != SAMPLE
-            && s.device == faderust_core::net::ID
-            && !self.prefs.net_paired.is_empty())
-        .then(|| {
-            dialogs::tip(
-                button(Self::key_icon(icons::Glyph::PlayPause, Look::Secondary))
-                    .width(30)
-                    .height(22)
-                    .padding(0)
-                    .on_press(Message::NetPlayPause)
-                    .style(key(Look::Secondary)),
-                "Pause / Weiter",
-            )
-        });
         if self.prefs.strip_head && full {
             let color = self.head_tint(&s.device).unwrap_or_else(accent_light);
             let icon = Canvas::new(icons::Icon {
@@ -4029,15 +4014,7 @@ impl App {
             })
             .width(Length::Fill)
             .height(22);
-            // Pause / play sits in the top right corner, next to the symbol,
-            // so this strip stays as high as the others.
-            let corner = remote.take();
-            col = col.push(if let Some(b) = corner {
-                Element::from(iced::widget::stack![
-                    icon,
-                    container(b).width(Length::Fill).align_x(Horizontal::Right)
-                ])
-            } else if cross_up {
+            col = col.push(if cross_up {
                 // A program's close button sits in the top right corner,
                 // next to the symbol.
                 Element::from(iced::widget::stack![
@@ -4050,14 +4027,7 @@ impl App {
                 Element::from(icon)
             });
         }
-        col = col.push(if let Some(b) = remote {
-            // Without the symbol it sits next to the name.
-            Element::from(
-                row![Self::name_label(&s.label), b]
-                    .spacing(4)
-                    .align_y(Vertical::Center),
-            )
-        } else if s.program && !cross_up {
+        col = col.push(if s.program && !cross_up {
             // Without the symbol it sits next to the name.
             Element::from(
                 row![Self::name_label(&s.label), Self::close_button(i)]
@@ -4134,13 +4104,19 @@ impl App {
 
     /// The device line under an output's name. A press on it releases the
     /// output for another device, or opens it again.
+    /// The device name under an output: close to the normal text, so it
+    /// stays readable in every design.
+    fn note_color() -> Color {
+        mix(muted_color(), text_color(), 0.7)
+    }
+
     fn note(o: usize, text_: &str, on: bool) -> Element<'static, Message> {
         iced::widget::mouse_area(
             container(
                 text(text_.to_string())
                     .size(11)
                     .wrapping(iced::widget::text::Wrapping::None)
-                    .color(if on { signal() } else { muted_color() }),
+                    .color(if on { signal() } else { Self::note_color() }),
             )
             .width(Length::Fill)
             .height(14)
@@ -4271,13 +4247,20 @@ impl App {
     /// Lit keycap: an LED strip on top glows red when muted.
     /// A symbol in the middle of a small key.
     fn key_icon(glyph: icons::Glyph, look: Look) -> Element<'static, Message> {
+        // Plain keys carry their symbol in the accent colour; on a coloured
+        // key (muted, echo on) it has that key's text colour.
+        let color = match look {
+            Look::Secondary if text_color().r > 0.5 => accent_light(),
+            Look::Secondary => accent(),
+            _ => look_text(look),
+        };
         let icon = Canvas::new(icons::Icon {
             glyph,
-            color: look_text(look),
+            color,
             on: false,
         })
-        .width(16)
-        .height(16);
+        .width(20)
+        .height(20);
         container(icon)
             .center_x(Length::Fill)
             .center_y(Length::Fill)
@@ -4487,6 +4470,9 @@ impl App {
         } else {
             foot
         };
+        // The network input's strip also pauses and resumes the sender.
+        let remote =
+            i != SAMPLE && s.device == faderust_core::net::ID && !self.prefs.net_paired.is_empty();
         // Mute, effects and echo in one row when the block is on.
         let bottom: Element<'_, Message> = if self.prefs.button_row && !self.is_mini() {
             let cell = |glyph: icons::Glyph,
@@ -4541,9 +4527,31 @@ impl App {
                     },
                 ));
             }
+            if remote {
+                r = r.push(cell(
+                    icons::Glyph::PlayPause,
+                    Message::NetPlayPause,
+                    Look::Secondary,
+                    "Pause / Weiter",
+                ));
+            }
             r.into()
         } else {
-            column![Self::mute_button(s.muted, Message::Mute(i), "MUTE"), foot]
+            let mute = Self::mute_button(s.muted, Message::Mute(i), "MUTE");
+            let mute: Element<'_, Message> = if remote && !self.is_mini() {
+                let play = button(Self::key_icon(icons::Glyph::PlayPause, Look::Secondary))
+                    .width(28)
+                    .height(32)
+                    .padding(0)
+                    .on_press(Message::NetPlayPause)
+                    .style(key(Look::Secondary));
+                row![mute, dialogs::tip(play, "Pause / Weiter")]
+                    .spacing(3)
+                    .into()
+            } else {
+                mute
+            };
+            column![mute, foot]
                 .spacing(8)
                 .align_x(Horizontal::Center)
                 .into()
@@ -5090,7 +5098,11 @@ impl App {
                         text(m.note.clone())
                             .size(11)
                             .wrapping(iced::widget::text::Wrapping::None)
-                            .color(if m.note_on { signal() } else { muted_color() }),
+                            .color(if m.note_on {
+                                signal()
+                            } else {
+                                Self::note_color()
+                            }),
                     )
                     .on_press(Message::ToggleRelease(o))
                     .interaction(iced::mouse::Interaction::Pointer),
