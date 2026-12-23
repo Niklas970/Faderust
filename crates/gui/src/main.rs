@@ -4084,8 +4084,11 @@ impl App {
             text(text_.to_uppercase())
                 .size(12)
                 .color(text_color())
-                .font(BOLD),
+                .font(BOLD)
+                // A long name is cut off, not drawn over the close button.
+                .wrapping(iced::widget::text::Wrapping::None),
         )
+        .clip(true)
         .width(Length::Fill)
         .padding([3, 4])
         .align_x(Horizontal::Center)
