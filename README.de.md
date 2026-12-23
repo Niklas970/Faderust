@@ -57,7 +57,6 @@
 - **Echo und Soundboard.** Echo als Effekt pro Eingang (Slapback, Raum, Hall) und ein Soundboard, das WAV- und MP3-Dateien auf einem eigenen Streifen abspielt.
 - **Design nach Geschmack.** Viele Designs (Dunkel, Hell, Carbon, Mitternacht, Sonnenuntergang, Terminal-Grün, Papier und mehr), Kappen-Stile, Pegel-Formen, Dichte sowie eigene Akzent- und Signalfarben. Die Vorschau unter „Einstellungen → Aussehen → Anpassen“ zeigt jede Änderung sofort, ein Profil speichert das ganze Design unter einem Namen.
 - **Meldungen als Karten.** Hinweise erscheinen oben rechts als kleine Karten, die von selbst verschwinden.
-- **Design markieren für Rückmeldungen.** Unter „Einstellungen → System“ markierst du Bereiche in einem Screenshot des Fensters, schreibst Notizen und kopierst Bild und Liste in die Zwischenablage, um sie mit einem Wunsch zu schicken.
 
 ## Ansichten
 
