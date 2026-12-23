@@ -202,7 +202,7 @@ fn frame<'a>(
     // In the settings window the bar above already names the dialog and has
     // the close button; only dialogs without a button there keep a title.
     let standalone = STANDALONE.with(|s| s.get());
-    let in_nav = ["Presets", "Windows", "Geräte", "Design", "Soundboard"].contains(&title.as_str());
+    let in_nav = ["Presets", "Windows", "Einstellungen", "Soundboard"].contains(&title.as_str());
     let head: Element<'a, Message> = if standalone {
         if in_nav {
             space().height(0).into()
@@ -303,7 +303,6 @@ pub fn view(app: &App, d: Dialog) -> Element<'_, Message> {
         Dialog::Apps => apps(app),
         Dialog::Presets => presets(app),
         Dialog::Windows => windows(app),
-        Dialog::Design => design(app),
         Dialog::Settings => settings(app),
         Dialog::Log => log(app),
         Dialog::Selftest => selftest(app),
@@ -316,7 +315,7 @@ pub fn view(app: &App, d: Dialog) -> Element<'_, Message> {
 /// The marking window: the picture of the desk, and the list of areas.
 fn markup(app: &App) -> Element<'_, Message> {
     let Some(mk) = &app.markup else {
-        return hint("Kein Bild: „Design markieren“ unter Geräte → Erweitert macht eins.");
+        return hint("Kein Bild: „Design markieren“ unter Einstellungen → System macht eins.");
     };
     let list = mk
         .marks
@@ -1052,7 +1051,7 @@ fn help() -> Element<'static, Message> {
             column![
                 step(1, "Ausgang wählen", "Mit „+ Ausgang“ deine Kopfhörer oder Lautsprecher aussuchen."),
                 step(2, "Eingang hinzufügen", "„+ Eingang“ nimmt ein Mikrofon oder ein anderes Gerät auf den Streifen."),
-                step(3, "Programme einschalten", "„+ Programm“ öffnet die Liste. Der Schalter „Über Faderust“ leitet den Ton eines Programms über Faderust. Dafür braucht es das Faderust Kabel (Geräte → Verbindungen)."),
+                step(3, "Programme einschalten", "„+ Programm“ öffnet die Liste. Der Schalter „Über Faderust“ leitet den Ton eines Programms über Faderust. Dafür braucht es das Faderust Kabel (Einstellungen → Verbindungen)."),
                 step(4, "Mischen", "Fader ziehen oder das Mausrad benutzen. M schaltet stumm, A1 bis A3 wählen den Ausgang. Streifen lassen sich am Kopf verschieben."),
                 step(5, "Merken", "Presets speichern deine Einstellung. Unter Design änderst du Farben und Aussehen."),
             ]
@@ -1063,7 +1062,7 @@ fn help() -> Element<'static, Message> {
             column![
                 hint("Kein Ton von einem Programm: Schalter „Über Faderust“ prüfen und das Programm einmal neu abspielen."),
                 hint("Bluetooth-Kopfhörer: im Freisprechmodus belegt Windows das Gerät. Dann Ausgang freigeben oder Anrufe auf ein anderes Gerät legen."),
-                hint("Probleme melden: Geräte → Erweitert → Debug-Modus einschalten, dann liegt ein Protokoll und ein Selbsttest bereit, den du in ein Issue auf GitHub kopierst."),
+                hint("Probleme melden: Einstellungen → System → Debug-Modus einschalten, dann liegt ein Protokoll und ein Selbsttest bereit, den du in ein Issue auf GitHub kopierst."),
             ]
             .spacing(8),
         ),
@@ -1188,7 +1187,9 @@ fn windows(app: &App) -> Element<'_, Message> {
     )
 }
 
-fn design(app: &App) -> Element<'_, Message> {
+/// The appearance page: a few clear choices, everything else under
+/// "Anpassen".
+fn appearance(app: &App) -> Element<'_, Message> {
     let swatch = |hex: &'static str, on: bool, msg: Message| {
         let c = hex_color(hex);
         button(space())
@@ -1205,16 +1206,6 @@ fn design(app: &App) -> Element<'_, Message> {
             })
             .on_press(msg)
     };
-    let hide = HIDE_AFTER
-        .iter()
-        .map(|h| {
-            (
-                h.to_string(),
-                app.hide_after == *h,
-                edit(Edit::HideAfter(h)),
-            )
-        })
-        .collect();
     let accent_now = app.accent();
     let signal_now = app.signal();
     let mode_now = app.mode();
@@ -1233,29 +1224,6 @@ fn design(app: &App) -> Element<'_, Message> {
         ))
     });
     let lang_now = app.lang();
-    let view_card = card(
-        "Ansicht",
-        segmented(vec![
-            (
-                "Pult".into(),
-                matches!(app.view, crate::View::Desk),
-                Message::SetView(crate::View::Desk),
-            ),
-            (
-                "Matrix".into(),
-                matches!(app.view, crate::View::Matrix),
-                Message::SetView(crate::View::Matrix),
-            ),
-        ]),
-    );
-    let hide_card = card(
-        "Stille Programme ausblenden",
-        column![
-            segmented(hide),
-            hint("„Beendete“ blendet nur Programme aus, die geschlossen sind. Stille, aber geöffnete bleiben sichtbar."),
-        ]
-        .spacing(8),
-    );
     let accent_card = card(
         "Akzentfarbe",
         column![
@@ -1585,19 +1553,10 @@ fn design(app: &App) -> Element<'_, Message> {
             ),
         ]),
     );
-    let extras_card = card(
-        "Fenster",
-        opts(vec![opt(
-            "Soundboard",
-            "Zeigt das Soundboard oben in der Leiste.",
-            app.prefs.soundboard,
-            |v| edit(Edit::Soundboard(v)),
-        )]),
-    );
     let designs = [
-        ("system", "Wie Windows"),
-        ("light", "Hell"),
         ("dark", "Dunkel"),
+        ("light", "Hell"),
+        ("system", "Wie Windows"),
         ("carbon", "Carbon"),
         ("github", "GitHub-Dunkel"),
         ("midnight", "Mitternacht"),
@@ -1606,9 +1565,13 @@ fn design(app: &App) -> Element<'_, Message> {
         ("neon", "Neon-Pult"),
         ("paper", "Papier"),
     ];
-    let tiles = designs.chunks(3).fold(column![].spacing(8), |col, three| {
-        let mut line = row![].spacing(8);
-        for &(key, name) in three {
+    // The basic three, unless all are asked for or another one is in use.
+    let basic = designs[..3].iter().any(|(k, _)| *k == mode_now);
+    let all = app.all_designs || !basic;
+    let shown = if all { &designs[..] } else { &designs[..3] };
+    let tiles = shown.chunks(4).fold(column![].spacing(10), |col, four| {
+        let mut line = row![].spacing(10);
+        for &(key, name) in four {
             line = line.push(design_tile(
                 key,
                 name,
@@ -1617,40 +1580,11 @@ fn design(app: &App) -> Element<'_, Message> {
                 &signal_now,
             ));
         }
-        for _ in three.len()..3 {
-            line = line.push(space().width(Length::Fill));
+        for _ in four.len()..4 {
+            line = line.push(space().width(Length::Fixed(TILE_W)));
         }
         col.push(line)
     });
-    let look_card = card("Design", tiles);
-    let styles = ["Schlicht", "Studio", "Kompakt"]
-        .iter()
-        .zip(0u8..)
-        .map(|(name, n)| {
-            let mut with = app.prefs.clone();
-            with.apply_style(n);
-            (
-                (*name).to_string(),
-                with.design_json() == app.prefs.design_json(),
-                edit(Edit::Style(n)),
-            )
-        })
-        .collect();
-    let style_card = card(
-        "Stil",
-        column![
-            segmented(styles),
-            hint("Stellt alle Schalter auf einmal ein. Design und Farben bleiben; die eigene Mischung vorher als Profil speichern."),
-        ]
-        .spacing(8),
-    );
-    let lang_card = card(
-        "Sprache",
-        segmented(vec![
-            ("English".into(), lang_now == "en", edit(Edit::Lang("en"))),
-            ("Deutsch".into(), lang_now == "de", edit(Edit::Lang("de"))),
-        ]),
-    );
     let density = app.prefs.density.unwrap_or(1);
     let space_card = card(
         "Dichte",
@@ -1741,66 +1675,214 @@ fn design(app: &App) -> Element<'_, Message> {
         ]
         .spacing(8),
     );
+    if app.design_tab == 0 {
+        let styles = ["Schlicht", "Studio", "Kompakt"].iter().zip(0u8..).fold(
+            row![].spacing(10),
+            |r, (name, n)| {
+                let mut with = app.prefs.clone();
+                with.apply_style(n);
+                let on = with.design_json() == app.prefs.design_json();
+                r.push(style_tile(n, name, on))
+            },
+        );
+        let more: Element<'_, Message> = if basic {
+            link(
+                if all { "Weniger" } else { "Weitere ›" },
+                edit(Edit::AllDesigns(!all)),
+            )
+        } else {
+            space().height(0).into()
+        };
+        let colors = ACCENTS.iter().fold(row![].spacing(10), |r, (_, _, hex)| {
+            r.push(swatch(
+                hex,
+                accent_now.eq_ignore_ascii_case(hex),
+                edit(Edit::Accent((*hex).into())),
+            ))
+        });
+        return column![
+            section_title("Design"),
+            tiles,
+            more,
+            space().height(8),
+            section_title("Stil"),
+            styles,
+            space().height(8),
+            section_title("Farbe"),
+            colors,
+            space().height(8),
+            line(),
+            setting_row(
+                "Ansicht",
+                segmented(vec![
+                    (
+                        "Pult".into(),
+                        matches!(app.view, crate::View::Desk),
+                        Message::SetView(crate::View::Desk),
+                    ),
+                    (
+                        "Matrix".into(),
+                        matches!(app.view, crate::View::Matrix),
+                        Message::SetView(crate::View::Matrix),
+                    ),
+                ]),
+            ),
+            line(),
+            setting_row(
+                "Sprache",
+                segmented(vec![
+                    ("Deutsch".into(), lang_now == "de", edit(Edit::Lang("de"))),
+                    ("English".into(), lang_now == "en", edit(Edit::Lang("en"))),
+                ]),
+            ),
+            line(),
+            setting_row("Anpassen", btn("Öffnen ›", edit(Edit::DesignTab(1)), false)),
+        ]
+        .spacing(10)
+        .max_width(620)
+        .into();
+    }
     let tab = app.design_tab;
     let tabs = segmented(vec![
-        ("Aussehen".into(), tab == 0, edit(Edit::DesignTab(0))),
         ("Pult".into(), tab == 1, edit(Edit::DesignTab(1))),
         ("Matrix".into(), tab == 2, edit(Edit::DesignTab(2))),
         ("Farben".into(), tab == 3, edit(Edit::DesignTab(3))),
-        ("Allgemein".into(), tab == 4, edit(Edit::DesignTab(4))),
+        ("Mehr".into(), tab == 4, edit(Edit::DesignTab(4))),
     ]);
-    let tab_hint = match tab {
-        1 => Some("Gilt nur für die Ansicht „Pult“."),
-        2 => Some("Gilt nur für die Ansicht „Matrix“."),
-        _ => None,
-    };
+    // One column of cards beside the preview.
     let content: Element<'_, Message> = match tab {
-        1 => row![
-            cards(1, vec![space_save_card, head_card, edge_card]),
-            cards(1, vec![fader_card, meter_card]),
-        ]
-        .spacing(12)
-        .align_y(Vertical::Top)
-        .into(),
-        2 => row![cards(1, vec![matrix_card]), cards(1, vec![matrix_fx_card]),]
-            .spacing(12)
-            .align_y(Vertical::Top)
-            .into(),
-        3 => row![
-            cards(1, vec![accent_card, signal_card, lcd_card]),
-            cards(1, vec![parts_card]),
-        ]
-        .spacing(12)
-        .align_y(Vertical::Top)
-        .into(),
-        4 => row![
-            cards(1, vec![hide_card, lang_card]),
-            cards(1, vec![extras_card]),
-        ]
-        .spacing(12)
-        .align_y(Vertical::Top)
-        .into(),
-        _ => row![
-            cards(1, vec![style_card, look_card, button_card]),
-            cards(1, vec![view_card, space_card, both_card]),
-        ]
-        .spacing(12)
-        .align_y(Vertical::Top)
-        .into(),
-    };
-    let content: Element<'_, Message> = match tab_hint {
-        Some(h) => column![hint(h), content].spacing(10).into(),
-        None => content,
-    };
-    let body = row![
-        cards(5, vec![preview_card, profile_card]),
-        column![tabs, content]
-            .spacing(12)
-            .width(Length::FillPortion(8)),
-    ]
+        1 => column![
+            space_save_card,
+            head_card,
+            edge_card,
+            fader_card,
+            meter_card
+        ],
+        2 => column![matrix_card, matrix_fx_card],
+        3 => column![accent_card, signal_card, lcd_card, parts_card],
+        _ => column![button_card, space_card, both_card, profile_card],
+    }
     .spacing(12)
-    .align_y(Vertical::Top);
-    frame("Design".into(), 1280.0, false, body.into(), no_footer())
+    .into();
+    column![
+        link("‹ Aussehen", edit(Edit::DesignTab(0))),
+        row![
+            container(preview_card).width(Length::Fixed(490.0)),
+            column![tabs, content].spacing(12).width(Length::Fill),
+        ]
+        .spacing(12)
+        .align_y(Vertical::Top),
+    ]
+    .spacing(10)
+    .into()
+}
+
+/// Width of a design or style picture.
+const TILE_W: f32 = 116.0;
+
+fn section_title(label: &str) -> Element<'static, Message> {
+    text(label.to_string())
+        .size(14)
+        .font(BOLD)
+        .color(text_color())
+        .into()
+}
+
+/// A thin rule between two settings.
+fn line() -> Element<'static, Message> {
+    container(space().height(1))
+        .width(Length::Fill)
+        .style(|_| container::Style {
+            background: Some(Background::Color(mix(border(), panel(), 0.5))),
+            ..container::Style::default()
+        })
+        .into()
+}
+
+fn setting_row<'a>(label: &str, control: Element<'a, Message>) -> Element<'a, Message> {
+    row![
+        text(label.to_string()).size(14).color(text_color()),
+        space().width(Length::Fill),
+        control,
+    ]
+    .align_y(Vertical::Center)
+    .into()
+}
+
+/// A quiet text button.
+fn link(label: &str, msg: Message) -> Element<'static, Message> {
+    button(text(label.to_string()).size(13).color(accent_light()))
+        .padding([4, 0])
+        .on_press(msg)
+        .style(|_, _| button::Style::default())
+        .into()
+}
+
+/// One style as a small sketch of its strips, with its name.
+fn style_tile(n: u8, name: &'static str, on: bool) -> Element<'static, Message> {
+    let (width, gap) = match n {
+        0 => (3.0, 14.0),
+        1 => (12.0, 6.0),
+        _ => (7.0, 3.0),
+    };
+    let strips = (0..4).fold(row![].spacing(gap), |r, _| {
+        r.push(
+            container(space().width(width).height(30.0)).style(|_| container::Style {
+                background: Some(Background::Color(muted_color())),
+                border: Border {
+                    radius: 2.0.into(),
+                    ..Border::default()
+                },
+                ..container::Style::default()
+            }),
+        )
+    });
+    tile(
+        container(strips).center_x(Length::Fill).center_y(38).into(),
+        name,
+        on,
+        edit(Edit::Style(n)),
+    )
+}
+
+/// The frame the design and style pictures share.
+fn tile(
+    picture: Element<'static, Message>,
+    name: &'static str,
+    on: bool,
+    msg: Message,
+) -> Element<'static, Message> {
+    button(
+        column![
+            picture,
+            text(name)
+                .size(11)
+                .color(text_color())
+                .center()
+                .width(Length::Fill),
+        ]
+        .spacing(4),
+    )
+    .width(Length::Fixed(TILE_W))
+    .padding(4)
+    .on_press(msg)
+    .style(move |_, status| button::Style {
+        background: Some(Background::Color(panel_2())),
+        text_color: text_color(),
+        border: Border {
+            color: if on {
+                crate::style::accent()
+            } else if matches!(status, button::Status::Hovered) {
+                accent_light()
+            } else {
+                border()
+            },
+            width: if on { 2.0 } else { 1.0 },
+            radius: 6.0.into(),
+        },
+        ..button::Style::default()
+    })
+    .into()
 }
 
 pub fn tip<'a>(
@@ -1876,37 +1958,7 @@ fn design_tile(
                 }),
         )
     });
-    button(
-        column![
-            picture,
-            text(name)
-                .size(12)
-                .color(text_color())
-                .center()
-                .width(Length::Fill),
-        ]
-        .spacing(4),
-    )
-    .width(Length::Fill)
-    .padding(4)
-    .on_press(edit(Edit::Mode(mode)))
-    .style(move |_, status| button::Style {
-        background: Some(Background::Color(panel_2())),
-        text_color: text_color(),
-        border: Border {
-            color: if on {
-                crate::style::accent()
-            } else if matches!(status, button::Status::Hovered) {
-                accent_light()
-            } else {
-                border()
-            },
-            width: if on { 2.0 } else { 1.0 },
-            radius: 6.0.into(),
-        },
-        ..button::Style::default()
-    })
-    .into()
+    tile(row![picture].into(), name, on, edit(Edit::Mode(mode)))
 }
 
 /// Any colour: a picker (opened by the swatch) and a field for #rrggbb.
@@ -2128,7 +2180,13 @@ fn selftest(app: &App) -> Element<'_, Message> {
 
 fn settings(app: &App) -> Element<'_, Message> {
     let Some(draft) = &app.draft else {
-        return frame("Geräte".into(), 720.0, true, hint("Lade …"), no_footer());
+        return frame(
+            "Einstellungen".into(),
+            720.0,
+            true,
+            hint("Lade …"),
+            no_footer(),
+        );
     };
     let device_choices = |list: &[faderust_core::Device], current: &str| -> (Vec<Choice>, Choice) {
         let mut choices: Vec<Choice> = list
@@ -2414,7 +2472,31 @@ fn settings(app: &App) -> Element<'_, Message> {
                 app.prefs.tray_popup,
                 |v| edit(Edit::TrayPopup(v)),
             ),
+            opt(
+                "Soundboard",
+                "Zeigt das Soundboard oben in der Leiste.",
+                app.prefs.soundboard,
+                |v| edit(Edit::Soundboard(v)),
+            ),
         ]),
+    );
+    let hide = HIDE_AFTER
+        .iter()
+        .map(|h| {
+            (
+                h.to_string(),
+                app.hide_after == *h,
+                edit(Edit::HideAfter(h)),
+            )
+        })
+        .collect();
+    let hide_card = card(
+        "Stille Programme ausblenden",
+        column![
+            segmented(hide),
+            hint("„Beendete“ blendet nur Programme aus, die geschlossen sind. Stille, aber geöffnete bleiben sichtbar."),
+        ]
+        .spacing(8),
     );
     let help_card = card(
         "Hilfe",
@@ -2433,11 +2515,38 @@ fn settings(app: &App) -> Element<'_, Message> {
         .spacing(8),
     );
     let tab = app.devices_tab;
-    let tabs = segmented(vec![
-        ("Geräte".into(), tab == 0, edit(Edit::DevicesTab(0))),
-        ("Verbindungen".into(), tab == 1, edit(Edit::DevicesTab(1))),
-        ("Erweitert".into(), tab == 2, edit(Edit::DevicesTab(2))),
-    ]);
+    let pages = [
+        (0u8, "Audio"),
+        (3, "Aussehen"),
+        (1, "Verbindungen"),
+        (2, "System"),
+    ];
+    let sidebar = pages
+        .iter()
+        .fold(column![].spacing(4), |c, &(n, name)| {
+            let on = tab == n;
+            c.push(
+                button(
+                    text(name)
+                        .size(14)
+                        .color(if on { text_color() } else { muted_color() }),
+                )
+                .width(Length::Fill)
+                .padding([8, 14])
+                .on_press(edit(Edit::DevicesTab(n)))
+                .style(move |_, status| button::Style {
+                    background: (on || matches!(status, button::Status::Hovered))
+                        .then(|| Background::Color(panel_2())),
+                    text_color: text_color(),
+                    border: Border {
+                        radius: 7.0.into(),
+                        ..Border::default()
+                    },
+                    ..button::Style::default()
+                }),
+            )
+        })
+        .width(170);
     let content: Element<'_, Message> = match tab {
         1 => row![
             cards(
@@ -2459,12 +2568,13 @@ fn settings(app: &App) -> Element<'_, Message> {
         .align_y(Vertical::Top)
         .into(),
         2 => row![
-            cards(1, vec![help_card, debug_card, export_card]),
-            cards(1, vec![start_card, test_card]),
+            cards(1, vec![start_card, hide_card, help_card]),
+            cards(1, vec![test_card, debug_card, export_card]),
         ]
         .spacing(12)
         .align_y(Vertical::Top)
         .into(),
+        3 => appearance(app),
         _ => row![cards(
             3,
             vec![
@@ -2480,9 +2590,13 @@ fn settings(app: &App) -> Element<'_, Message> {
         ),]
         .into(),
     };
-    let body = column![error_line(app), tabs, content].spacing(12);
+    let body = column![
+        error_line(app),
+        row![sidebar, content].spacing(24).align_y(Vertical::Top),
+    ]
+    .spacing(12);
     frame(
-        "Geräte".into(),
+        "Einstellungen".into(),
         1180.0,
         true,
         body.into(),

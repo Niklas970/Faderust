@@ -284,7 +284,6 @@ pub enum Dialog {
     Presets,
     Windows,
     Settings,
-    Design,
     Apps,
     Log,
     Selftest,
@@ -368,6 +367,8 @@ pub struct App {
     pub design_tab: u8,
     /// "Reset the design" was pressed once and waits for the second press.
     pub reset_armed: bool,
+    /// The appearance page lists every design, not only the three basic ones.
+    pub all_designs: bool,
     /// Tab shown in the devices dialog: 0 devices, 1 connections, 2 advanced.
     pub devices_tab: u8,
     /// Name typed for a new design profile.
@@ -582,6 +583,7 @@ pub enum Edit {
     ResetAsk(bool),
     ResetDesign,
     Style(u8),
+    AllDesigns(bool),
     ProfileLoad(String),
     ProfileDelete(String),
     /// Takes all looks of the design back to the defaults.
@@ -1342,9 +1344,9 @@ impl App {
         match (self.dialog, self.dialog_win) {
             (Some(d), None) => {
                 let size = match d {
-                    Dialog::Design | Dialog::Markup => Size::new(1320.0, 840.0),
+                    Dialog::Markup => Size::new(1320.0, 840.0),
                     Dialog::Fx(_) => Size::new(1120.0, 820.0),
-                    Dialog::Settings => Size::new(1120.0, 820.0),
+                    Dialog::Settings => Size::new(1200.0, 820.0),
                     Dialog::Log | Dialog::Selftest => Size::new(900.0, 700.0),
                     _ => Size::new(820.0, 720.0),
                 };
@@ -1395,8 +1397,7 @@ impl App {
         match d {
             Dialog::Presets => "Presets",
             Dialog::Windows => "Windows",
-            Dialog::Settings => "Geräte",
-            Dialog::Design => "Design",
+            Dialog::Settings => "Einstellungen",
             Dialog::Apps => "Programme",
             Dialog::Log => "Protokoll",
             Dialog::Selftest => "Selbsttest",
@@ -1772,7 +1773,8 @@ impl App {
                 "presets" => Some(Dialog::Presets),
                 "windows" => Some(Dialog::Windows),
                 "settings" => Some(Dialog::Settings),
-                "design" => Some(Dialog::Design),
+                // The appearance page of the settings.
+                "design" => Some(Dialog::Settings),
                 "apps" => Some(Dialog::Apps),
                 "fx" => Some(Dialog::Fx(0)),
                 "log" => Some(Dialog::Log),
@@ -1835,7 +1837,12 @@ impl App {
             part_input: None,
             design_tab: 0,
             reset_armed: false,
-            devices_tab: 0,
+            devices_tab: if std::env::var("FADERUST_DIALOG").as_deref() == Ok("design") {
+                3
+            } else {
+                0
+            },
+            all_designs: false,
             profile_name: String::new(),
             sample: (
                 Out::sample("Lautsprecher", "Kopfhörer (EarFun)", -6.0, -20.0),
@@ -3284,7 +3291,12 @@ impl App {
                 self.picker = None;
                 self.set_look(shell::Prefs::reset_design);
             }
-            Edit::DevicesTab(t) => self.devices_tab = t,
+            Edit::DevicesTab(t) => {
+                self.devices_tab = t;
+                self.design_tab = 0;
+                self.reset_armed = false;
+            }
+            Edit::AllDesigns(on) => self.all_designs = on,
             Edit::MeterLook(v) => self.set_look(|p| p.meter_look = v),
             Edit::MeterForm(v) => self.set_look(|p| {
                 p.meter_segments = v == 1;
@@ -3900,8 +3912,7 @@ impl App {
                     let mut navs = row![
                         nav(icons::Glyph::Bookmark, "Presets", Dialog::Presets),
                         nav(icons::Glyph::Speaker, "Windows", Dialog::Windows),
-                        nav(icons::Glyph::Sliders, "Geräte", Dialog::Settings),
-                        nav(icons::Glyph::Disc, "Design", Dialog::Design),
+                        nav(icons::Glyph::Sliders, "Einstellungen", Dialog::Settings),
                     ]
                     .spacing(6);
                     if self.prefs.soundboard {

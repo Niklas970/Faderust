@@ -6,7 +6,8 @@ use std::sync::RwLock;
 
 use iced::{Color, Font};
 
-pub const ACCENTS: [(&str, &str, &str); 8] = [
+pub const ACCENTS: [(&str, &str, &str); 9] = [
+    ("Orange", "Orange", DEFAULT_ACCENT),
     ("Kupfer", "Copper", "#d9834f"),
     ("Bernstein", "Amber", "#e0a43a"),
     ("Rot", "Red", "#e0605a"),
