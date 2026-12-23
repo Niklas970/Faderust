@@ -156,8 +156,8 @@ const TABLE: &[(&str, &str)] = &[
     ("Farben", "Colors"),
     ("Fenster", "Window"),
     (
-        "Ausgabegeräte pro Programm gibt es nur unter Windows.",
-        "Output devices per program exist only on Windows.",
+        "Ausgabegeräte pro Programm gibt es nur unter Windows und Linux (PulseAudio / PipeWire).",
+        "Output devices per program exist only on Windows and Linux (PulseAudio / PipeWire).",
     ),
     ("Ausgänge", "Outputs"),
     ("Bass", "Bass"),
@@ -191,6 +191,10 @@ const TABLE: &[(&str, &str)] = &[
     ),
     ("Über Faderust", "Through Faderust"),
     ("beendet", "closed"),
+    (
+        "Eingeschaltet wird der Ton eines Programms auf eine eigene Senke geleitet und als Eingang aufgenommen; ausgeschaltet geht es zurück auf das Standardgerät. Neue Streams des Programms folgen nach wenigen Sekunden.",
+        "Switched on, a program's sound is sent to a sink of its own and recorded as an input; switched off, it goes back to the default device. New streams of the program follow within a few seconds.",
+    ),
     ("Ohne ein Faderust Kabel hörst du ein aufgenommenes Programm doppelt.", "Without a Faderust Cable you hear a recorded program twice."),
     ("Eingeschaltet wird ein Programm auf das stille Faderust Kabel gestellt und als Eingang aufgenommen; ausgeschaltet geht es zurück auf Windows-Standard. Manche Programme übernehmen das erst nach einem Neustart.", "Switched on, a program is moved to the quiet Faderust Cable and recorded as an input; switched off, it goes back to the Windows default. Some programs only pick that up after a restart."),
     ("läuft", "running"),

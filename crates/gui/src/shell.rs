@@ -54,14 +54,19 @@ pub fn single_instance() -> Result<Receiver<()>, ()> {
 
 /// Value name of the autostart entry; the same the old Tauri version used, so an
 /// update keeps working autostart.
+#[cfg(windows)]
 const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+#[cfg(windows)]
 const RUN_VALUE: &str = "faderust";
 
-/// Whether Faderust starts with Windows.
+/// Whether Faderust starts with the system (Windows: registry, Linux: desktop entry, no tray yet so with a window).
+#[cfg(not(windows))]
 pub fn autostart_enabled() -> bool {
-    if !cfg!(windows) {
-        return false;
-    }
+    desktop_entry().is_some_and(|p| p.exists())
+}
+
+#[cfg(windows)]
+pub fn autostart_enabled() -> bool {
     faderust_core::proc::hidden("reg")
         .args(["query", RUN_KEY, "/v", RUN_VALUE])
         .output()
@@ -69,10 +74,48 @@ pub fn autostart_enabled() -> bool {
 }
 
 /// Starts Faderust with Windows (in the tray) or not.
+#[cfg(not(windows))]
 pub fn set_autostart(on: bool) -> Result<(), String> {
-    if !cfg!(windows) {
-        return Err("Autostart gibt es nur unter Windows".into());
+    set_desktop_entry(on)
+}
+
+/// Linux: the autostart entry of the desktop (XDG), `~/.config/autostart`.
+#[cfg(not(windows))]
+fn desktop_entry() -> Option<PathBuf> {
+    let base = std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".config")))?;
+    Some(base.join("autostart").join("faderust.desktop"))
+}
+
+#[cfg(not(windows))]
+fn set_desktop_entry(on: bool) -> Result<(), String> {
+    let path = desktop_entry().ok_or("Kein Konfigurationsordner")?;
+    if !on {
+        return match std::fs::remove_file(&path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+            _ => Ok(()),
+        };
     }
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    // Quoted for the Exec key: spaces and quotes in the path.
+    let exec = exe
+        .display()
+        .to_string()
+        .replace('\\', "\\\\")
+        .replace('"', "\\\"");
+    std::fs::create_dir_all(path.parent().ok_or("Kein Ordner")?).map_err(|e| e.to_string())?;
+    std::fs::write(
+        &path,
+        format!(
+            "[Desktop Entry]\nType=Application\nName=Faderust\nComment=Audio mixer\nExec=\"{exec}\"\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
+        ),
+    )
+    .map_err(|e| e.to_string())
+}
+
+#[cfg(windows)]
+pub fn set_autostart(on: bool) -> Result<(), String> {
     let mut cmd = faderust_core::proc::hidden("reg");
     if on {
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;

@@ -202,7 +202,15 @@ fn frame<'a>(
     // In the settings window the bar above already names the dialog and has
     // the close button; only dialogs without a button there keep a title.
     let standalone = STANDALONE.with(|s| s.get());
-    let in_nav = ["Presets", "Windows", "Geräte", "Design", "Soundboard"].contains(&title.as_str());
+    let in_nav = [
+        "Presets",
+        "Windows",
+        "System",
+        "Geräte",
+        "Design",
+        "Soundboard",
+    ]
+    .contains(&title.as_str());
     let head: Element<'a, Message> = if standalone {
         if in_nav {
             space().height(0).into()
@@ -771,11 +779,11 @@ fn apps(app: &App) -> Element<'_, Message> {
         None => list = list.push(hint("Lade …")),
         Some(data) if !data.supported => {
             list = list.push(hint(
-                "Ausgabegeräte pro Programm gibt es nur unter Windows.",
+                "Ausgabegeräte pro Programm gibt es nur unter Windows und Linux (PulseAudio / PipeWire).",
             ))
         }
         Some(data) => {
-            if !data.devices.iter().any(|d| d.cable) {
+            if cfg!(windows) && !data.devices.iter().any(|d| d.cable) {
                 list = list.push(
                     container(
                         text("Noch kein Faderust Kabel. Mit „+ Eingang“ nimmt Faderust ein Programm direkt auf. Damit es dann nicht zusätzlich über die Boxen läuft, braucht es ein Gerät, das du nicht hörst: das Faderust Kabel (Einrichtung unter Geräte).")
@@ -901,7 +909,7 @@ fn apps(app: &App) -> Element<'_, Message> {
                     .into(),
                 );
             }
-            if quiet.is_none() && !data.apps.is_empty() {
+            if cfg!(windows) && quiet.is_none() && !data.apps.is_empty() {
                 list = list.push(
                     row![
                         hint(
@@ -943,7 +951,11 @@ fn apps(app: &App) -> Element<'_, Message> {
     let body = column![
         error_line(app),
         list,
-        hint("Eingeschaltet wird ein Programm auf das stille Faderust Kabel gestellt und als Eingang aufgenommen; ausgeschaltet geht es zurück auf Windows-Standard. Manche Programme übernehmen das erst nach einem Neustart."),
+        hint(if cfg!(windows) {
+            "Eingeschaltet wird ein Programm auf das stille Faderust Kabel gestellt und als Eingang aufgenommen; ausgeschaltet geht es zurück auf Windows-Standard. Manche Programme übernehmen das erst nach einem Neustart."
+        } else {
+            "Eingeschaltet wird der Ton eines Programms auf eine eigene Senke geleitet und als Eingang aufgenommen; ausgeschaltet geht es zurück auf das Standardgerät. Neue Streams des Programms folgen nach wenigen Sekunden."
+        }),
     ]
     .spacing(16);
     frame(

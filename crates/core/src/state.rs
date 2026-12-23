@@ -92,7 +92,13 @@ pub fn router() -> Option<Box<dyn AppRouter>> {
     Some(Box::new(faderust_engine::apps::wasapi::WasapiRouter::new()))
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn router() -> Option<Box<dyn AppRouter>> {
+    faderust_engine::backend::pulse::available()
+        .then(|| Box::new(faderust_engine::apps::pulse::PulseRouter::new()) as Box<dyn AppRouter>)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn router() -> Option<Box<dyn AppRouter>> {
     None
 }
@@ -165,7 +171,13 @@ pub fn system_audio() -> Option<Box<dyn SystemAudio>> {
     Some(Box::new(faderust_engine::apps::wasapi::WasapiRouter::new()))
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+pub fn system_audio() -> Option<Box<dyn SystemAudio>> {
+    faderust_engine::backend::pulse::available()
+        .then(|| Box::new(faderust_engine::apps::pulse::PulseRouter::new()) as Box<dyn SystemAudio>)
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn system_audio() -> Option<Box<dyn SystemAudio>> {
     None
 }

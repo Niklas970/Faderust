@@ -48,6 +48,27 @@ jobs:
           path: target/release/faderust.exe
           if-no-files-found: error
 
+  # Linux prototype: devices and programs through PulseAudio / PipeWire. The
+  # binary is a test build for trying it out; the sound server itself is not
+  # on the runner, so the live tests stay ignored.
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y libasound2-dev
+      - run: cargo clippy -p faderust-engine -p faderust-core -p faderust --all-targets -- -D warnings
+      - run: cargo test -p faderust-engine -p faderust-core -p faderust
+      - run: cargo build --release -p faderust
+      - uses: actions/upload-artifact@v7
+        with:
+          name: faderust-linux
+          path: target/release/faderust
+          if-no-files-found: error
+
   streamdeck:
     runs-on: ubuntu-latest
     defaults:

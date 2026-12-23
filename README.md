@@ -106,6 +106,10 @@ Dark, Light, Carbon, GitHub Dark, Midnight, Sunset, Terminal green, Neon desk an
 
 Requirement: Windows 10 (version 2004 or later) or Windows 11.
 
+### Linux (prototype)
+
+Faderust also runs on Linux with PulseAudio or PipeWire (`pactl`, `parec` and `pacat` must be installed). There is no installer yet: build it with `cargo build --release -p faderust` (needs `libasound2-dev`) or take the `faderust-linux` file from the CI run. Devices, monitors (loopback), per-program inputs (the program's sound is moved to a private sink and recorded), program volume, default devices and the soundboard work; the Faderust Kabel, the tray icon, updates and the Stream Deck's program icons are Windows only. Closing the window quits. `kdialog` or `zenity` is used for file dialogs.
+
 ## Getting started
 
 1. Open **Devices** and create inputs (microphone, line-in, Faderust Kabel) and outputs (headphones, speakers, stream). Bluetooth needs about 80 ms of buffer, USB usually 30 to 60 ms.

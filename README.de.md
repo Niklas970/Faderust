@@ -106,6 +106,10 @@ Dunkel, Hell, Carbon, GitHub-Dunkel, Mitternacht, Sonnenuntergang, Terminal-Grü
 
 Voraussetzung: Windows 10 (ab Version 2004) oder Windows 11.
 
+### Linux (Prototyp)
+
+Faderust läuft auch unter Linux mit PulseAudio oder PipeWire (`pactl`, `parec` und `pacat` müssen installiert sein). Ein Installer fehlt noch: selbst bauen mit `cargo build --release -p faderust` (braucht `libasound2-dev`) oder die Datei `faderust-linux` aus dem CI-Lauf nehmen. Geräte, Monitore (Loopback), Programm-Eingänge (der Ton des Programms wird auf eine eigene Senke geleitet und aufgenommen), Programm-Lautstärke, Standardgeräte und Soundboard gehen; Faderust Kabel, Tray-Symbol, Updates und die Programm-Symbole des Stream Decks gibt es nur unter Windows. Fenster schließen beendet das Programm. Für Dateidialoge wird `kdialog` oder `zenity` genutzt.
+
 ## Erste Schritte
 
 1. **Geräte** öffnen und Eingänge (Mikrofon, Line-In, Faderust Kabel) und Ausgänge (Kopfhörer, Lautsprecher, Stream) anlegen. Bluetooth braucht etwa 80 ms Puffer, USB meist 30 bis 60 ms.

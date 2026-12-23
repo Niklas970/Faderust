@@ -788,6 +788,15 @@ const DATA_DIR: &str = "Faderust";
 /// The name before 0.8, after the app id; its files move to [`DATA_DIR`].
 const OLD_DATA_DIR: &str = "io.github.niklas970.faderust";
 
+/// The sound settings of the system, as the navigation calls them.
+fn system_label() -> &'static str {
+    if cfg!(windows) {
+        "Windows"
+    } else {
+        "System"
+    }
+}
+
 fn config_dir() -> PathBuf {
     let base = if cfg!(windows) {
         std::env::var_os("APPDATA").map(PathBuf::from)
@@ -942,7 +951,9 @@ impl App {
 
     /// `test`: also look for a test build (only the test builds' own button).
     fn check_update(&mut self, manual: bool, test: bool) -> Task<Message> {
-        if self.checking || self.updating {
+        // Updates come as a Windows setup; elsewhere the package manager or
+        // the next download does it, so there is nothing to look for.
+        if self.checking || self.updating || (!manual && !cfg!(windows)) {
             return Task::none();
         }
         self.checking = true;
@@ -1266,6 +1277,10 @@ impl App {
 
     /// Closing the window keeps the mixer running in the tray.
     fn hide(&mut self) -> Task<Message> {
+        // No tray icon outside Windows (yet): closing the window ends Faderust.
+        if !cfg!(windows) {
+            return self.handle(Message::Quit);
+        }
         self.remember_window();
         self.visible.store(false, Ordering::Relaxed);
         match self.win_id {
@@ -1394,7 +1409,7 @@ impl App {
     fn dialog_title(d: Dialog) -> &'static str {
         match d {
             Dialog::Presets => "Presets",
-            Dialog::Windows => "Windows",
+            Dialog::Windows => system_label(),
             Dialog::Settings => "Geräte",
             Dialog::Design => "Design",
             Dialog::Apps => "Programme",
@@ -2573,6 +2588,7 @@ impl App {
                 self.remember_window();
                 // A recording still in its first seconds would otherwise look
                 // like a crash at the next start and be skipped.
+                #[cfg(windows)]
                 faderust_core::apps::capture::clean_exit();
                 faderust_core::log::write("Faderust beendet");
                 // A stream that never closes must not keep the process, and
@@ -3901,7 +3917,7 @@ impl App {
                 {
                     let mut navs = row![
                         nav(icons::Glyph::Bookmark, "Presets", Dialog::Presets),
-                        nav(icons::Glyph::Speaker, "Windows", Dialog::Windows),
+                        nav(icons::Glyph::Speaker, system_label(), Dialog::Windows),
                         nav(icons::Glyph::Sliders, "Geräte", Dialog::Settings),
                         nav(icons::Glyph::Disc, "Design", Dialog::Design),
                     ]
