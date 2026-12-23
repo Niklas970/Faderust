@@ -1548,12 +1548,6 @@ fn design(app: &App) -> Element<'_, Message> {
                 app.prefs.slim_strips,
                 |v| edit(Edit::SlimStrips(v)),
             ),
-            opt(
-                "Dünne Scrollleiste bei den Programmen",
-                "Weniger freier Rand unter den Streifen.",
-                app.prefs.slim_scroll,
-                |v| edit(Edit::SlimScroll(v)),
-            ),
         ]),
     );
     let head_card = card(
@@ -1570,12 +1564,6 @@ fn design(app: &App) -> Element<'_, Message> {
                 "Eine kleine Kurve zeigt die letzten 30 Sekunden.",
                 app.prefs.strip_history,
                 |v| edit(Edit::StripHistory(v)),
-            ),
-            opt(
-                "Pfeile zum Sortieren auf den Streifen",
-                "Streifen lassen sich nach links und rechts schieben.",
-                app.prefs.sort_strips,
-                |v| edit(Edit::SortStrips(v)),
             ),
             opt(
                 "Echo-Taste auf jedem Streifen",
@@ -1635,6 +1623,27 @@ fn design(app: &App) -> Element<'_, Message> {
         col.push(line)
     });
     let look_card = card("Design", tiles);
+    let styles = ["Schlicht", "Studio", "Kompakt"]
+        .iter()
+        .zip(0u8..)
+        .map(|(name, n)| {
+            let mut with = app.prefs.clone();
+            with.apply_style(n);
+            (
+                (*name).to_string(),
+                with.design_json() == app.prefs.design_json(),
+                edit(Edit::Style(n)),
+            )
+        })
+        .collect();
+    let style_card = card(
+        "Stil",
+        column![
+            segmented(styles),
+            hint("Stellt alle Schalter auf einmal ein. Design und Farben bleiben; die eigene Mischung vorher als Profil speichern."),
+        ]
+        .spacing(8),
+    );
     let lang_card = card(
         "Sprache",
         segmented(vec![
@@ -1643,21 +1652,14 @@ fn design(app: &App) -> Element<'_, Message> {
         ]),
     );
     let density = app.prefs.density.unwrap_or(1);
-    let glide = app.prefs.glide.unwrap_or(1);
     let space_card = card(
-        "Dichte und Bewegung",
+        "Dichte",
         column![
             hint("Abstand der Streifen"),
             segmented(vec![
                 ("Kompakt".into(), density == 0, edit(Edit::Density(0))),
                 ("Normal".into(), density == 1, edit(Edit::Density(1))),
                 ("Luftig".into(), density == 2, edit(Edit::Density(2))),
-            ]),
-            hint("Fader gleiten"),
-            segmented(vec![
-                ("Aus".into(), glide == 0, edit(Edit::GlideSpeed(0))),
-                ("Normal".into(), glide == 1, edit(Edit::GlideSpeed(1))),
-                ("Langsam".into(), glide == 2, edit(Edit::GlideSpeed(2))),
             ]),
         ]
         .spacing(8),
@@ -1779,7 +1781,7 @@ fn design(app: &App) -> Element<'_, Message> {
         .align_y(Vertical::Top)
         .into(),
         _ => row![
-            cards(1, vec![look_card, button_card]),
+            cards(1, vec![style_card, look_card, button_card]),
             cards(1, vec![view_card, space_card, both_card]),
         ]
         .spacing(12)

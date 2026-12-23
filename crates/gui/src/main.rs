@@ -569,22 +569,19 @@ pub enum Edit {
     HideReadout(bool),
     ButtonRow(bool),
     SlimStrips(bool),
-    SlimScroll(bool),
     ButtonLook(&'static str),
     DesignTab(u8),
     DevicesTab(u8),
     /// Moves a strip one place left (-1) or right (1) on the desk.
-    MoveStrip(usize, i8),
-    SortStrips(bool),
     MeterLook(u8),
     /// Shape of the meter: 0 bar, 1 segments, 2 dots, 3 blocks, 4 line.
     MeterForm(u8),
     Density(u8),
-    GlideSpeed(u8),
     ProfileName(String),
     ProfileSave,
     ResetAsk(bool),
     ResetDesign,
+    Style(u8),
     ProfileLoad(String),
     ProfileDelete(String),
     /// Takes all looks of the design back to the defaults.
@@ -723,10 +720,7 @@ impl Message {
                 | Message::ToggleRelease(SAMPLE)
                 | Message::Open(Some(Dialog::Fx(SAMPLE)))
                 | Message::Edit(
-                    Edit::Dismiss(SAMPLE)
-                        | Edit::MoveStrip(SAMPLE, _)
-                        | Edit::Echo(SAMPLE, _)
-                        | Edit::HideOut(SAMPLE, _)
+                    Edit::Dismiss(SAMPLE) | Edit::Echo(SAMPLE, _) | Edit::HideOut(SAMPLE, _)
                 )
         )
     }
@@ -875,6 +869,9 @@ fn peak_step(peak: &mut f32, hold: &mut f32, shown: f32, dt: f32) {
 
 /// Glides the drawn fader position towards the real one with a critically
 /// damped spring (soft start, soft stop); true while it moves.
+/// Seconds a fader takes to glide to a new place.
+const GLIDE_SMOOTH: f32 = 0.08;
+
 fn glide(pos: &mut f32, vel: &mut f32, db: f32, dt: f32, smooth: f32) -> bool {
     let want = scale::to_pos(db);
     if *pos == want {
@@ -2010,7 +2007,7 @@ impl App {
 
     /// Takes the engine's latest snapshot into the strips and outputs.
     fn apply(&mut self, snap: &UiState, dt: f32) {
-        let smooth = self.prefs.glide_smooth();
+        let smooth = GLIDE_SMOOTH;
         let now = Instant::now();
         let secs = hide_secs(self.hide_after);
         let closed_only = hide_closed(self.hide_after);
@@ -3272,6 +3269,11 @@ impl App {
                 self.design_tab = t;
                 self.reset_armed = false;
             }
+            Edit::Style(n) => {
+                self.part_input = None;
+                self.picker = None;
+                self.set_look(|p| p.apply_style(n));
+            }
             Edit::ResetAsk(on) => self.reset_armed = on,
             Edit::ResetDesign => {
                 self.reset_armed = false;
@@ -3283,27 +3285,6 @@ impl App {
                 self.set_look(shell::Prefs::reset_design);
             }
             Edit::DevicesTab(t) => self.devices_tab = t,
-            Edit::SortStrips(on) => self.set_look(|p| p.sort_strips = on),
-            Edit::MoveStrip(i, dir) => {
-                let programs = self.strips.get(i).is_some_and(|s| s.program);
-                let mut group = self.ordered(programs);
-                if let Some(at) = group.iter().position(|&x| x == i) {
-                    let to = at as i32 + i32::from(dir);
-                    if to >= 0 && (to as usize) < group.len() {
-                        group.swap(at, to as usize);
-                        let mut order: Vec<String> = group
-                            .iter()
-                            .map(|&k| self.strips[k].device.clone())
-                            .collect();
-                        for d in &self.prefs.strip_order {
-                            if !order.contains(d) {
-                                order.push(d.clone());
-                            }
-                        }
-                        self.set_look(|p| p.strip_order = order);
-                    }
-                }
-            }
             Edit::MeterLook(v) => self.set_look(|p| p.meter_look = v),
             Edit::MeterForm(v) => self.set_look(|p| {
                 p.meter_segments = v == 1;
@@ -3315,7 +3296,6 @@ impl App {
                 p.meter_line = v == 4;
             }),
             Edit::Density(v) => self.set_look(|p| p.density = Some(v)),
-            Edit::GlideSpeed(v) => self.set_look(|p| p.glide = Some(v)),
             Edit::ProfileName(t) => self.profile_name = t,
             Edit::ProfileSave => {
                 let name = self.profile_name.trim().to_string();
@@ -3347,7 +3327,6 @@ impl App {
             Edit::HideReadout(on) => self.set_look(|p| p.hide_readout = on),
             Edit::ButtonRow(on) => self.set_look(|p| p.button_row = on),
             Edit::SlimStrips(on) => self.set_look(|p| p.slim_strips = on),
-            Edit::SlimScroll(on) => self.set_look(|p| p.slim_scroll = on),
             Edit::Relief(on) => self.set_look(|p| p.relief = on),
             Edit::Osd(on) => self.set_look(|p| p.osd_off = !on),
             Edit::TestChannel(on) => {
@@ -4606,22 +4585,8 @@ impl App {
         } else {
             self.prefs.device_edge_off
         };
-        let sorter: Element<'_, Message> = if self.prefs.sort_strips && !self.is_mini() {
-            let arrow = |label: &'static str, dir: i8| {
-                button(text(label).size(12).color(text_color()).center())
-                    .width(34)
-                    .height(22)
-                    .padding(0)
-                    .on_press(Message::Edit(Edit::MoveStrip(i, dir)))
-                    .style(key(Look::Secondary))
-            };
-            row![arrow("◀", -1), arrow("▶", 1)].spacing(6).into()
-        } else {
-            space().height(0).into()
-        };
         let card = self.card_tint(
             column![
-                sorter,
                 self.strip_name(s, i),
                 top,
                 fader,
@@ -4802,10 +4767,9 @@ impl App {
         cards: Vec<Element<'a, Message>>,
         fill: bool,
         gap: f32,
-        slim_bar: bool,
     ) -> Element<'a, Message> {
-        let pad = if slim_bar { 4.0 } else { 10.0 };
-        let bar = if slim_bar { 4.0 } else { 8.0 };
+        let pad = 10.0;
+        let bar = 8.0;
         let strips = row(cards).spacing(gap).height(Length::Fill);
         let strips: Element<'a, Message> = if fill {
             // The last group takes the rest of the window and scrolls sideways,
@@ -4817,7 +4781,7 @@ impl App {
                 iced::widget::scrollable::Scrollbar::new()
                     .width(bar)
                     .scroller_width(bar)
-                    .margin(if slim_bar { 0 } else { 2 }),
+                    .margin(2),
             ))
             .style(style::scroll_style)
             .width(Length::Fill)
@@ -4890,7 +4854,6 @@ impl App {
                 .collect(),
             false,
             self.prefs.gap(),
-            self.prefs.slim_scroll,
         );
         let devices = Self::section(
             Self::heading("GERÄTE", None, self.tight()),
@@ -4900,7 +4863,6 @@ impl App {
                 .collect(),
             false,
             self.prefs.gap(),
-            self.prefs.slim_scroll,
         );
         let silent = self.strips.iter().filter(|s| s.program && s.hidden).count();
         // "+ Programm" opens the programs window; silent programs that left
@@ -4937,7 +4899,6 @@ impl App {
                 .collect(),
             true,
             self.prefs.gap(),
-            self.prefs.slim_scroll,
         );
         row![outputs, Self::divider(), devices, Self::divider(), programs]
             .spacing(2)
