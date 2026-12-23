@@ -178,6 +178,16 @@ impl Prefs {
         serde_json::to_string(&d).unwrap_or_default()
     }
 
+    /// The design as on the first start; profiles and settings stay.
+    pub fn reset_design(&mut self) {
+        let first = Prefs::default().design_json();
+        self.set_design(&first);
+        self.output_edge_off = false;
+        self.device_edge_off = false;
+        self.program_edge_off = false;
+        self.sort_strips = false;
+    }
+
     /// Takes a profile's design; false when it cannot be read.
     pub fn set_design(&mut self, json: &str) -> bool {
         let Ok(d) = serde_json::from_str::<DesignSnap>(json) else {

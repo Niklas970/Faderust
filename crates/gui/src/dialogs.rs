@@ -3,7 +3,7 @@
 
 use crate::i18n::{text, tr};
 use crate::style::{check, input as text_input, look_text, pick as pick_list, scroll, Look};
-use iced::alignment::Vertical;
+use iced::alignment::{Horizontal, Vertical};
 use iced::widget::{
     button, column, container, mouse_area, opaque, row, slider, space, vertical_slider,
 };
@@ -1404,9 +1404,25 @@ fn design(app: &App) -> Element<'_, Message> {
             ),
         ]),
     );
+    let cap = if app.prefs.grip_cap {
+        2
+    } else {
+        u8::from(app.prefs.cap_square)
+    };
+    let cap_btn = |n: u8, label: &str| (label.to_string(), cap == n, edit(Edit::CapShape(n)));
+    let cap_row = column![
+        hint("Form der Fader-Kappe"),
+        segmented(vec![
+            cap_btn(0, "Rund"),
+            cap_btn(1, "Eckig"),
+            cap_btn(2, "Griff"),
+        ]),
+    ]
+    .spacing(6);
     let fader_card = card(
         "Fader",
         opts(vec![
+            cap_row.into(),
             opt(
                 "Skala am Fader",
                 "Zahlen in dB neben der Bahn.",
@@ -1432,12 +1448,6 @@ fn design(app: &App) -> Element<'_, Message> {
                 |v| edit(Edit::Glow(v)),
             ),
             opt(
-                "Eckige Fader-Kappe",
-                "Statt der runden Kappe.",
-                app.prefs.cap_square,
-                |v| edit(Edit::CapSquare(v)),
-            ),
-            opt(
                 "Kappe in Akzentfarbe",
                 "Die Kappe nimmt die Akzentfarbe an.",
                 app.prefs.accent_cap,
@@ -1448,12 +1458,6 @@ fn design(app: &App) -> Element<'_, Message> {
                 "Dünnere Führungsschiene.",
                 app.prefs.thin_track,
                 |v| edit(Edit::ThinTrack(v)),
-            ),
-            opt(
-                "Schmaler Griff als Kappe",
-                "Ein flacher Griff statt der großen Kappe.",
-                app.prefs.grip_cap,
-                |v| edit(Edit::GripCap(v)),
             ),
             opt(
                 "Wert im Display",
@@ -1485,45 +1489,34 @@ fn design(app: &App) -> Element<'_, Message> {
                 form_btn(2, "Punkte"),
             ]),
             segmented(vec![form_btn(3, "Blöcke"), form_btn(4, "Linie")]),
-            opts(vec![
-                opt(
-                    "Pegel einfarbig",
-                    "Ohne Farbverlauf von Grün nach Rot, auch in der Matrix.",
-                    app.prefs.one_color,
-                    |v| edit(Edit::OneColor(v)),
-                ),
-                opt(
-                    "Spitzenwert-Marke",
-                    "Eine Marke hält kurz den höchsten Pegel, auch in der Matrix.",
-                    !app.prefs.peak_off,
-                    |v| edit(Edit::PeakMark(v)),
-                ),
-            ]),
         ]
         .spacing(10),
     );
-    let matrix_card = card(
-        "Matrix",
+    let both_card = card(
+        "Pegel in Pult und Matrix",
         opts(vec![
             opt(
-                "Pegelbalken in der Matrix",
-                "Ein dünner Pegelbalken unter jeder Zeile.",
-                !app.prefs.matrix_meters_off,
-                |v| edit(Edit::MatrixMeters(v)),
-            ),
-            opt(
-                "Spitzenwert-Marke",
-                "Gilt für Pult und Matrix, die Matrix zeigt sie auf dem Balken.",
-                !app.prefs.peak_off,
-                |v| edit(Edit::PeakMark(v)),
-            ),
-            opt(
                 "Pegel einfarbig",
-                "Gilt für Pult und Matrix.",
+                "Ohne Farbverlauf von Grün nach Rot.",
                 app.prefs.one_color,
                 |v| edit(Edit::OneColor(v)),
             ),
+            opt(
+                "Spitzenwert-Marke",
+                "Eine Marke hält kurz den höchsten Pegel.",
+                !app.prefs.peak_off,
+                |v| edit(Edit::PeakMark(v)),
+            ),
         ]),
+    );
+    let matrix_card = card(
+        "Matrix",
+        opts(vec![opt(
+            "Pegelbalken in der Matrix",
+            "Ein dünner Pegelbalken unter jeder Zeile.",
+            !app.prefs.matrix_meters_off,
+            |v| edit(Edit::MatrixMeters(v)),
+        )]),
     );
     let matrix_fx_card = card(
         "Effekte",
@@ -1606,97 +1599,42 @@ fn design(app: &App) -> Element<'_, Message> {
     );
     let extras_card = card(
         "Fenster",
-        opts(vec![
-            opt(
-                "Soundboard",
-                "Zeigt das Soundboard oben in der Leiste.",
-                app.prefs.soundboard,
-                |v| edit(Edit::Soundboard(v)),
-            ),
-            opt(
-                "Einblendung bei Stream Deck",
-                "Kurze Anzeige am Bildschirmrand, wenn du am Stream Deck drehst.",
-                !app.prefs.osd_off,
-                |v| edit(Edit::Osd(v)),
-            ),
-            opt(
-                "Mit Windows starten",
-                "Faderust startet beim Anmelden im Tray, ohne Fenster.",
-                app.autostart,
-                |v| edit(Edit::Autostart(v)),
-            ),
-            opt(
-                "Kleiner Mixer neben der Taskbar",
-                "Ein Klick auf das Tray-Symbol öffnet einen kleinen Mixer.",
-                app.prefs.tray_popup,
-                |v| edit(Edit::TrayPopup(v)),
-            ),
-        ]),
+        opts(vec![opt(
+            "Soundboard",
+            "Zeigt das Soundboard oben in der Leiste.",
+            app.prefs.soundboard,
+            |v| edit(Edit::Soundboard(v)),
+        )]),
     );
-    let look_card = card(
-        "Design",
-        column![
-            segmented(vec![
-                (
-                    "Wie Windows".into(),
-                    mode_now == "system",
-                    edit(Edit::Mode("system"))
-                ),
-                (
-                    "Hell".into(),
-                    mode_now == "light",
-                    edit(Edit::Mode("light"))
-                ),
-                (
-                    "Dunkel".into(),
-                    mode_now == "dark",
-                    edit(Edit::Mode("dark"))
-                ),
-            ]),
-            segmented(vec![
-                (
-                    "Carbon".into(),
-                    mode_now == "carbon",
-                    edit(Edit::Mode("carbon"))
-                ),
-                (
-                    "GitHub-Dunkel".into(),
-                    mode_now == "github",
-                    edit(Edit::Mode("github"))
-                ),
-                (
-                    "Mitternacht".into(),
-                    mode_now == "midnight",
-                    edit(Edit::Mode("midnight"))
-                ),
-            ]),
-            segmented(vec![
-                (
-                    "Sonnenuntergang".into(),
-                    mode_now == "sunset",
-                    edit(Edit::Mode("sunset"))
-                ),
-                (
-                    "Terminal-Grün".into(),
-                    mode_now == "terminal",
-                    edit(Edit::Mode("terminal"))
-                ),
-            ]),
-            segmented(vec![
-                (
-                    "Neon-Pult".into(),
-                    mode_now == "neon",
-                    edit(Edit::Mode("neon"))
-                ),
-                (
-                    "Papier".into(),
-                    mode_now == "paper",
-                    edit(Edit::Mode("paper"))
-                ),
-            ]),
-        ]
-        .spacing(8),
-    );
+    let designs = [
+        ("system", "Wie Windows"),
+        ("light", "Hell"),
+        ("dark", "Dunkel"),
+        ("carbon", "Carbon"),
+        ("github", "GitHub-Dunkel"),
+        ("midnight", "Mitternacht"),
+        ("sunset", "Sonnenuntergang"),
+        ("terminal", "Terminal-Grün"),
+        ("neon", "Neon-Pult"),
+        ("paper", "Papier"),
+    ];
+    let tiles = designs.chunks(3).fold(column![].spacing(8), |col, three| {
+        let mut line = row![].spacing(8);
+        for &(key, name) in three {
+            line = line.push(design_tile(
+                key,
+                name,
+                mode_now == key,
+                &accent_now,
+                &signal_now,
+            ));
+        }
+        for _ in three.len()..3 {
+            line = line.push(space().width(Length::Fill));
+        }
+        col.push(line)
+    });
+    let look_card = card("Design", tiles);
     let lang_card = card(
         "Sprache",
         segmented(vec![
@@ -1760,6 +1698,20 @@ fn design(app: &App) -> Element<'_, Message> {
     if !app.profile_name.trim().is_empty() {
         save = save.on_submit(edit(Edit::ProfileSave));
     }
+    let reset: Element<'_, Message> = if app.reset_armed {
+        row![
+            btn("Wirklich zurücksetzen", edit(Edit::ResetDesign), true),
+            btn("Abbrechen", edit(Edit::ResetAsk(false)), false),
+        ]
+        .spacing(8)
+        .into()
+    } else {
+        btn(
+            "Standard-Design wiederherstellen",
+            edit(Edit::ResetAsk(true)),
+            false,
+        )
+    };
     let profile_card = card(
         "Profile",
         column![
@@ -1775,6 +1727,7 @@ fn design(app: &App) -> Element<'_, Message> {
             ]
             .spacing(8)
             .align_y(Vertical::Center),
+            reset,
         ]
         .spacing(8),
     );
@@ -1827,7 +1780,7 @@ fn design(app: &App) -> Element<'_, Message> {
         .into(),
         _ => row![
             cards(1, vec![look_card, button_card]),
-            cards(1, vec![view_card, space_card]),
+            cards(1, vec![view_card, space_card, both_card]),
         ]
         .spacing(12)
         .align_y(Vertical::Top)
@@ -1867,6 +1820,90 @@ pub fn tip<'a>(
             }),
         iced::widget::tooltip::Position::Bottom,
     )
+    .into()
+}
+
+/// One design as a small picture of its own colours, with its name.
+fn design_tile(
+    mode: &'static str,
+    name: &'static str,
+    on: bool,
+    accent: &str,
+    signal: &str,
+) -> Element<'static, Message> {
+    let block = |w: f32, h: f32, c: Color| {
+        container(space().width(w).height(h)).style(move |_| container::Style {
+            background: Some(Background::Color(c)),
+            border: Border {
+                radius: 2.0.into(),
+                ..Border::default()
+            },
+            ..container::Style::default()
+        })
+    };
+    // "Like Windows" shows both sides it can take.
+    let sides: &[&str] = if mode == "system" {
+        &["dark", "light"]
+    } else {
+        std::slice::from_ref(&mode)
+    };
+    let picture = sides.iter().fold(row![], |r, side| {
+        let c = crate::style::design_colors(side, accent, signal);
+        let fader = |h: f32| {
+            column![block(12.0, 4.0, c.text), block(4.0, h, c.accent)]
+                .spacing(1)
+                .align_x(Horizontal::Center)
+        };
+        let faders = row![
+            fader(14.0),
+            fader(22.0),
+            fader(9.0),
+            block(5.0, 24.0, c.signal)
+        ]
+        .spacing(6)
+        .align_y(Vertical::Bottom);
+        r.push(
+            container(faders)
+                .center_x(Length::Fill)
+                .height(38)
+                .align_y(Vertical::Bottom)
+                .padding(iced::Padding::ZERO.bottom(5))
+                .style(move |_| container::Style {
+                    background: Some(Background::Color(c.bg)),
+                    ..container::Style::default()
+                }),
+        )
+    });
+    button(
+        column![
+            picture,
+            text(name)
+                .size(12)
+                .color(text_color())
+                .center()
+                .width(Length::Fill),
+        ]
+        .spacing(4),
+    )
+    .width(Length::Fill)
+    .padding(4)
+    .on_press(edit(Edit::Mode(mode)))
+    .style(move |_, status| button::Style {
+        background: Some(Background::Color(panel_2())),
+        text_color: text_color(),
+        border: Border {
+            color: if on {
+                crate::style::accent()
+            } else if matches!(status, button::Status::Hovered) {
+                accent_light()
+            } else {
+                border()
+            },
+            width: if on { 2.0 } else { 1.0 },
+            radius: 6.0.into(),
+        },
+        ..button::Style::default()
+    })
     .into()
 }
 
@@ -2354,6 +2391,29 @@ fn settings(app: &App) -> Element<'_, Message> {
         }
         card("Testversionen", c)
     };
+    let start_card = card(
+        "Start und Tray",
+        opts(vec![
+            opt(
+                "Einblendung bei Stream Deck",
+                "Kurze Anzeige am Bildschirmrand, wenn du am Stream Deck drehst.",
+                !app.prefs.osd_off,
+                |v| edit(Edit::Osd(v)),
+            ),
+            opt(
+                "Mit Windows starten",
+                "Faderust startet beim Anmelden im Tray, ohne Fenster.",
+                app.autostart,
+                |v| edit(Edit::Autostart(v)),
+            ),
+            opt(
+                "Kleiner Mixer neben der Taskbar",
+                "Ein Klick auf das Tray-Symbol öffnet einen kleinen Mixer.",
+                app.prefs.tray_popup,
+                |v| edit(Edit::TrayPopup(v)),
+            ),
+        ]),
+    );
     let help_card = card(
         "Hilfe",
         column![
@@ -2398,7 +2458,7 @@ fn settings(app: &App) -> Element<'_, Message> {
         .into(),
         2 => row![
             cards(1, vec![help_card, debug_card, export_card]),
-            cards(1, vec![test_card]),
+            cards(1, vec![start_card, test_card]),
         ]
         .spacing(12)
         .align_y(Vertical::Top)

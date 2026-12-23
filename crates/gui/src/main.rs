@@ -366,6 +366,8 @@ pub struct App {
     pub part_input: Option<(style::Part, String)>,
     /// Tab shown in the design dialog: 0 look, 1 colours, 2 general.
     pub design_tab: u8,
+    /// "Reset the design" was pressed once and waits for the second press.
+    pub reset_armed: bool,
     /// Tab shown in the devices dialog: 0 devices, 1 connections, 2 advanced.
     pub devices_tab: u8,
     /// Name typed for a new design profile.
@@ -551,14 +553,13 @@ pub enum Edit {
     ZeroMark(bool),
     ReadoutDisplay(bool),
     MatrixMeters(bool),
-    CapSquare(bool),
+    CapShape(u8),
     Scale(bool),
     Glow(bool),
     OneColor(bool),
     AccentCap(bool),
     CapValue(bool),
     ThinTrack(bool),
-    GripCap(bool),
     MeterLine(bool),
     StripColors(bool),
     StripHead(bool),
@@ -582,6 +583,8 @@ pub enum Edit {
     GlideSpeed(u8),
     ProfileName(String),
     ProfileSave,
+    ResetAsk(bool),
+    ResetDesign,
     ProfileLoad(String),
     ProfileDelete(String),
     /// Takes all looks of the design back to the defaults.
@@ -1834,13 +1837,14 @@ impl App {
             lcd_input: None,
             part_input: None,
             design_tab: 0,
+            reset_armed: false,
             devices_tab: 0,
             profile_name: String::new(),
             sample: (
                 Out::sample("Lautsprecher", "Kopfhörer (EarFun)", -6.0, -20.0),
                 Strip::sample(
-                    "Mikrofon",
-                    "mic",
+                    "Netzwerk",
+                    faderust_core::net::ID,
                     false,
                     vec![true, true, false, false],
                     -8.0,
@@ -3249,20 +3253,35 @@ impl App {
             Edit::ZeroMark(on) => self.set_look(|p| p.zero_mark = on),
             Edit::ReadoutDisplay(on) => self.set_look(|p| p.readout_display = on),
             Edit::MatrixMeters(on) => self.set_look(|p| p.matrix_meters_off = !on),
-            Edit::CapSquare(on) => self.set_look(|p| p.cap_square = on),
+            Edit::CapShape(n) => self.set_look(|p| {
+                p.cap_square = n == 1;
+                p.grip_cap = n == 2;
+            }),
             Edit::Scale(on) => self.set_look(|p| p.scale_off = !on),
             Edit::Glow(on) => self.set_look(|p| p.glow_off = !on),
             Edit::OneColor(on) => self.set_look(|p| p.one_color = on),
             Edit::AccentCap(on) => self.set_look(|p| p.accent_cap = on),
             Edit::CapValue(on) => self.set_look(|p| p.cap_value_off = !on),
             Edit::ThinTrack(on) => self.set_look(|p| p.thin_track = on),
-            Edit::GripCap(on) => self.set_look(|p| p.grip_cap = on),
             Edit::MeterLine(on) => self.set_look(|p| p.meter_line = on),
             Edit::StripColors(on) => self.set_look(|p| p.strip_colors = on),
             Edit::StripHead(on) => self.set_look(|p| p.strip_head = on),
             Edit::StripHistory(on) => self.set_look(|p| p.strip_history = on),
             Edit::Knobs(on) => self.set_look(|p| p.knobs = on),
-            Edit::DesignTab(t) => self.design_tab = t,
+            Edit::DesignTab(t) => {
+                self.design_tab = t;
+                self.reset_armed = false;
+            }
+            Edit::ResetAsk(on) => self.reset_armed = on,
+            Edit::ResetDesign => {
+                self.reset_armed = false;
+                self.accent_input = None;
+                self.signal_input = None;
+                self.lcd_input = None;
+                self.part_input = None;
+                self.picker = None;
+                self.set_look(shell::Prefs::reset_design);
+            }
             Edit::DevicesTab(t) => self.devices_tab = t,
             Edit::SortStrips(on) => self.set_look(|p| p.sort_strips = on),
             Edit::MoveStrip(i, dir) => {
@@ -4146,6 +4165,7 @@ impl App {
         muted: bool,
         remote: bool,
         narrow: bool,
+        live: bool,
     ) -> Element<'static, Message> {
         let value = (!self.is_mini() && !self.prefs.hide_readout)
             .then(|| self.readout(db, muted, remote && narrow));
@@ -4166,7 +4186,7 @@ impl App {
                     .width(38)
                     .height(30)
                     .padding(0)
-                    .on_press(Message::NetPlayPause)
+                    .on_press_maybe(live.then_some(Message::NetPlayPause))
                     .style(key(Look::Secondary)),
                 "Pause / Weiter",
             )
@@ -4516,9 +4536,9 @@ impl App {
             foot
         };
         // The network input's strip also pauses and resumes the sender.
-        let remote = i != SAMPLE
-            && faderust_core::net::is_input(&s.device)
-            && !self.prefs.net_paired.is_empty();
+        // The preview shows the key too, so its look can be judged there.
+        let remote = faderust_core::net::is_input(&s.device)
+            && (i == SAMPLE || !self.prefs.net_paired.is_empty());
         // Mute, effects and echo in one row when the block is on.
         let bottom: Element<'_, Message> = if self.prefs.button_row && !self.is_mini() {
             let cell = |glyph: icons::Glyph,
@@ -4605,7 +4625,7 @@ impl App {
                 self.strip_name(s, i),
                 top,
                 fader,
-                self.value_line(s.db, s.muted, remote, narrow),
+                self.value_line(s.db, s.muted, remote, narrow, i != SAMPLE),
                 bottom,
             ]
             .spacing(8)
@@ -4716,7 +4736,7 @@ impl App {
                 },
                 tag,
                 fader,
-                self.value_line(m.db, m.muted, false, self.slim()),
+                self.value_line(m.db, m.muted, false, self.slim(), false),
                 if self.prefs.button_row && !self.is_mini() {
                     // Same height as the one-row keys of the strips.
                     Element::from(
