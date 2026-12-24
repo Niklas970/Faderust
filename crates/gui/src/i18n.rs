@@ -35,6 +35,8 @@ const TABLE: &[(&str, &str)] = &[
     ("„Lernen“ klicken, dann den Regler bewegen oder die Taste drücken.", "Click “Learn”, then move the fader or press the button."),
     ("Regler", "Fader"),
     ("Lernen", "Learn"),
+    ("Anzeigen", "Show"),
+    ("Beenden", "Quit"),
     ("Noch keine Programme. Mit „+ Programm“ bekommt der Ton eines Programms einen eigenen Streifen. Dafür braucht es das Faderust Kabel (Einstellungen → Verbindungen).", "No programs yet. “+ Program” gives a program’s sound its own strip. This needs the Faderust cable (Settings → Connections)."),
     ("+ Programm", "+ Program"),
     ("AUS", "OFF"),

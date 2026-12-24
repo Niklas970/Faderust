@@ -2708,8 +2708,21 @@ impl App {
                     .and_then(|g| g.as_ref().map(|rx| rx.try_iter().count() > 0))
                     .unwrap_or(false);
                 #[cfg(windows)]
-                if let Some(tray) = &self.tray {
-                    for a in tray.poll() {
+                if let Some(tray) = &mut self.tray {
+                    let actions = tray.poll();
+                    let config = self.core.config.lock().unwrap_or_else(|e| e.into_inner());
+                    let entries = shell::tray::Entries {
+                        inputs: config
+                            .inputs
+                            .iter()
+                            .map(|i| (i.label.clone(), i.muted))
+                            .collect(),
+                        presets: config.presets.iter().map(|p| p.name.clone()).collect(),
+                    };
+                    // Not while the lock is held: building a menu takes a moment.
+                    drop(config);
+                    tray.sync(entries);
+                    for a in actions {
                         match a {
                             shell::tray::Action::Show => show = true,
                             shell::tray::Action::Click => {
@@ -2718,6 +2731,21 @@ impl App {
                                     self.jobs.push(t);
                                 } else {
                                     show = true;
+                                }
+                            }
+                            shell::tray::Action::Mute(i) => {
+                                let muted = self.config().inputs.get(i).map(|x| x.muted);
+                                if let Some(muted) = muted {
+                                    if let Some(s) = self.strips.get_mut(i) {
+                                        s.muted = !muted;
+                                        s.cache.clear();
+                                    }
+                                    self.send(Command::SetInputMuted(i, !muted));
+                                }
+                            }
+                            shell::tray::Action::Preset(name) => {
+                                if let Err(e) = faderust_core::load_preset(name, &self.core) {
+                                    self.say("error", e);
                                 }
                             }
                             shell::tray::Action::Quit => return self.handle(Message::Quit),
