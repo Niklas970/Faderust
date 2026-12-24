@@ -4,6 +4,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # One pull request for all small updates; a major one stays on its own.
+    groups:
+      cargo-small:
+        update-types: ["minor", "patch"]
     ignore:
       # windows-core must match the `windows` crate (0.62 is its newest
       # release) and the copies cpal and iced use: bumping it alone breaks
@@ -15,6 +19,10 @@ updates:
     directory: /streamdeck
     schedule:
       interval: weekly
+    # One pull request for all small updates; a major one stays on its own.
+    groups:
+      npm-small:
+        update-types: ["minor", "patch"]
     ignore:
       # TypeScript 7 (native) has no JavaScript API, which
       # @rollup/plugin-typescript needs: the build fails on it.
@@ -24,3 +32,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # One pull request for all small updates; a major one stays on its own.
+    groups:
+      github-actions-small:
+        update-types: ["minor", "patch"]
