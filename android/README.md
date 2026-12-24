@@ -2,7 +2,7 @@
 
 Sendet, was das Handy abspielt, verschlüsselt an den Netzwerk-Eingang von Faderust. Ab Android 10, nur 64-Bit-Geräte (arm64).
 
-1. APK aus dem Workflow „Android“ laden (Artefakt `faderust-send-android`) und installieren.
+1. `faderust-send-android.apk` aus dem Workflow „Android“ laden (GitHub-Anmeldung nötig) und installieren.
 2. In Faderust: Einstellungen → Verbindungen → Ton von einem anderen Computer → Koppeln starten.
 3. In der App „PC suchen“, den Code eingeben, „Koppeln“, dann „Ton senden“ und die Aufnahme erlauben.
 
