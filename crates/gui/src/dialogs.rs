@@ -2473,6 +2473,8 @@ fn settings(app: &App) -> Element<'_, Message> {
         column![
             hint("Die ersten Schritte noch einmal anzeigen."),
             btn("Erste Schritte", Message::Open(Some(Dialog::Help)), false),
+            hint("„Fehler melden“ kopiert Version, Selbsttest und das Ende des Protokolls und öffnet GitHub. Vor dem Absenden durchlesen: Gerätenamen stehen darin."),
+            btn("Fehler melden", edit(Edit::ReportProblem), false),
         ]
         .spacing(8),
     );
