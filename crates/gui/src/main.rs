@@ -366,6 +366,8 @@ pub struct App {
     pub all_designs: bool,
     /// Tab shown in the devices dialog: 0 devices, 1 connections, 2 advanced.
     pub devices_tab: u8,
+    /// An entry asked for on the desk, added when the devices are listed.
+    pending_add: Option<bool>,
     /// Name typed for a new design profile.
     pub profile_name: String,
     /// The programs window lists every playback device, not only the cables.
@@ -676,6 +678,8 @@ pub enum Message {
     /// The test build was downloaded ahead of time (its key, the outcome).
     Prefetched(String, Result<(), String>),
     Open(Option<Dialog>),
+    /// "+ Eingang" / "+ Ausgang" on the desk (`true` = output).
+    AddEntry(bool),
     Edit(Edit),
     Route(usize, usize),
     Level(usize, f32),
@@ -1564,6 +1568,7 @@ impl App {
             self.draft = None;
         }
         self.dialog = d;
+        self.pending_add = None;
         self.dialog_error.clear();
         if d == Some(Dialog::Settings) {
             self.draft = Some(self.config());
@@ -1655,7 +1660,14 @@ impl App {
                 self.apps_data = Some(a);
                 self.drop_duplicate_programs();
             }
-            Loaded::Devices(Ok(d)) => self.devs = d,
+            Loaded::Devices(Ok(d)) => {
+                self.devs = d;
+                match self.pending_add.take() {
+                    Some(true) => self.edit(Edit::OutAdd),
+                    Some(false) => self.edit(Edit::InAdd),
+                    None => {}
+                }
+            }
             Loaded::Windows(Err(e)) | Loaded::Apps(Err(e)) | Loaded::Devices(Err(e)) => {
                 self.polling_apps = false;
                 self.dialog_error = e
@@ -1818,6 +1830,7 @@ impl App {
             part_input: None,
             design_tab: 0,
             reset_armed: false,
+            pending_add: None,
             devices_tab: if std::env::var("FADERUST_DIALOG").as_deref() == Ok("design") {
                 3
             } else {
@@ -2562,6 +2575,7 @@ impl App {
                 self.remember_window();
                 // A recording still in its first seconds would otherwise look
                 // like a crash at the next start and be skipped.
+                #[cfg(windows)]
                 faderust_core::apps::capture::clean_exit();
                 faderust_core::log::write("Faderust beendet");
                 // A stream that never closes must not keep the process, and
@@ -2575,6 +2589,13 @@ impl App {
                 return iced::exit();
             }
             Message::Open(d) => return self.open(d),
+            Message::AddEntry(output) => {
+                // The entry is added once the device list is there.
+                self.devices_tab = 0;
+                let task = self.open(Some(Dialog::Settings));
+                self.pending_add = Some(output);
+                return task;
+            }
             Message::Loaded(l) => self.loaded(l),
             Message::Failed(e) => self.dialog_error = e,
             Message::Edit(e) => self.edit(e),
@@ -4801,18 +4822,31 @@ impl App {
                 })
                 .into()
         };
+        let plus = |label: &'static str, msg: Message| -> Element<'static, Message> {
+            button(text(label).size(11).font(BOLD).color(accent_light()))
+                .padding([1, 10])
+                .on_press(msg)
+                .style(key(Look::Secondary))
+                .into()
+        };
         let hidden_outs = self.outs.iter().filter(|o| o.hidden).count();
+        let back = (hidden_outs > 0).then(|| {
+            link(
+                format!("{hidden_outs} {}", i18n::tr("ausgeblendet")),
+                Message::Edit(Edit::HideOut(0, false)),
+            )
+        });
+        let out_extra: Option<Element<'static, Message>> = if self.tight() {
+            back
+        } else {
+            let add = plus("+ Ausgang", Message::AddEntry(true));
+            Some(match back {
+                Some(back) => row![back, add].spacing(6).align_y(Vertical::Center).into(),
+                None => add,
+            })
+        };
         let outputs = Self::section(
-            Self::heading(
-                "AUSGÄNGE",
-                (hidden_outs > 0).then(|| {
-                    link(
-                        format!("{hidden_outs} {}", i18n::tr("ausgeblendet")),
-                        Message::Edit(Edit::HideOut(0, false)),
-                    )
-                }),
-                self.tight(),
-            ),
+            Self::heading("AUSGÄNGE", out_extra, self.tight()),
             (0..self.outs.len())
                 .filter(|&o| !self.outs[o].hidden)
                 .map(|o| self.master(o))
@@ -4821,7 +4855,11 @@ impl App {
             self.prefs.gap(),
         );
         let devices = Self::section(
-            Self::heading("GERÄTE", None, self.tight()),
+            Self::heading(
+                "GERÄTE",
+                (!self.tight()).then(|| plus("+ Eingang", Message::AddEntry(false))),
+                self.tight(),
+            ),
             self.ordered(false)
                 .into_iter()
                 .map(|i| self.strip(i))
@@ -4832,12 +4870,7 @@ impl App {
         let silent = self.strips.iter().filter(|s| s.program && s.hidden).count();
         // "+ Programm" opens the programs window; silent programs that left
         // the desk come back with their own small button.
-        let add: Element<'_, Message> =
-            button(text("+ Programm").size(11).font(BOLD).color(accent_light()))
-                .padding([1, 10])
-                .on_press(Message::Open(Some(Dialog::Apps)))
-                .style(key(Look::Secondary))
-                .into();
+        let add = plus("+ Programm", Message::Open(Some(Dialog::Apps)));
         let extra: Element<'_, Message> = if silent > 0 {
             row![
                 button(
@@ -4856,12 +4889,26 @@ impl App {
         } else {
             add
         };
+        let mut shown: Vec<Element<'_, Message>> = self
+            .ordered(true)
+            .into_iter()
+            .map(|i| self.strip(i))
+            .collect();
+        if shown.is_empty() && silent == 0 && !self.tight() {
+            shown.push(
+                container(
+                    text("Noch keine Programme. Mit „+ Programm“ bekommt der Ton eines Programms einen eigenen Streifen. Dafür braucht es das Faderust Kabel (Einstellungen → Verbindungen).")
+                        .size(13)
+                        .color(muted_color()),
+                )
+                .width(330)
+                .padding([12, 4])
+                .into(),
+            );
+        }
         let programs = Self::section(
             Self::heading("PROGRAMME", Some(extra), self.tight()),
-            self.ordered(true)
-                .into_iter()
-                .map(|i| self.strip(i))
-                .collect(),
+            shown,
             true,
             self.prefs.gap(),
         );
