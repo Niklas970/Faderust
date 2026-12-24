@@ -30,6 +30,8 @@ const TABLE: &[(&str, &str)] = &[
     ("(alt)", "(old)"),
     ("+ Ausgang", "+ Output"),
     ("+ Eingang", "+ Input"),
+    ("Anzeigen", "Show"),
+    ("Beenden", "Quit"),
     ("Noch keine Programme. Mit „+ Programm“ bekommt der Ton eines Programms einen eigenen Streifen. Dafür braucht es das Faderust Kabel (Einstellungen → Verbindungen).", "No programs yet. “+ Program” gives a program’s sound its own strip. This needs the Faderust cable (Settings → Connections)."),
     ("+ Programm", "+ Program"),
     ("AUS", "OFF"),
