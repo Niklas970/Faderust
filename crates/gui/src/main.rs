@@ -2562,6 +2562,7 @@ impl App {
                 self.remember_window();
                 // A recording still in its first seconds would otherwise look
                 // like a crash at the next start and be skipped.
+                #[cfg(windows)]
                 faderust_core::apps::capture::clean_exit();
                 faderust_core::log::write("Faderust beendet");
                 // A stream that never closes must not keep the process, and
