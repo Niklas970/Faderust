@@ -36,6 +36,8 @@ const TABLE: &[(&str, &str)] = &[
     ("Aufnahme starten", "Start recording"),
     ("Aufnahme gespeichert:", "Recording saved:"),
     ("Schreibt alles, was auf einem Ausgang läuft, als WAV in den Ordner Musik → Faderust. Frag alle, bevor du Gespräche mitschneidest.", "Writes everything an output plays as WAV into the folder Music → Faderust. Ask everyone before you record conversations."),
+    ("Anzeigen", "Show"),
+    ("Beenden", "Quit"),
     ("Noch keine Programme. Mit „+ Programm“ bekommt der Ton eines Programms einen eigenen Streifen. Dafür braucht es das Faderust Kabel (Einstellungen → Verbindungen).", "No programs yet. “+ Program” gives a program’s sound its own strip. This needs the Faderust cable (Settings → Connections)."),
     ("+ Programm", "+ Program"),
     ("AUS", "OFF"),
