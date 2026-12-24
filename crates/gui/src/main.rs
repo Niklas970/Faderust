@@ -539,6 +539,7 @@ pub enum Edit {
     CopyLog,
     CopyLogAll,
     CopyChecks,
+    ReportProblem,
     InstallDeck,
     Mode(&'static str),
     OutputEdge(bool),
@@ -722,6 +723,8 @@ pub enum Loaded {
     Log(String),
     /// The whole log file, on its way to the clipboard.
     LogAll(String),
+    /// The problem report, on its way to the clipboard.
+    Report(String),
     Selftest(Result<Vec<Check>, String>),
     Deck(StreamDeckStatus),
     /// A sound decoded for the soundboard: plays at once.
@@ -1668,6 +1671,17 @@ impl App {
             Loaded::LogAll(t) => {
                 self.jobs.push(iced::clipboard::write(t));
                 self.say("info", "Ganzes Protokoll kopiert".into());
+            }
+            Loaded::Report(t) => {
+                self.jobs.push(iced::clipboard::write(t));
+                let opened = faderust_core::open_issue_page();
+                self.say(
+                    "info",
+                    match opened {
+                        Ok(()) => "Bericht kopiert. Auf der Seite mit Strg+V einfügen.".into(),
+                        Err(url) => format!("{} {url}", i18n::tr("Bericht kopiert. Seite:")),
+                    },
+                );
             }
             Loaded::Selftest(Ok(c)) => self.checks = Some(c),
             Loaded::Selftest(Err(e)) => self.dialog_error = e,
@@ -3200,6 +3214,21 @@ impl App {
                 self.jobs.push(blocking(faderust_core::log::all, |t| {
                     Message::Loaded(Loaded::LogAll(t))
                 }));
+            }
+            Edit::ReportProblem => {
+                let core = Arc::clone(&self.core);
+                self.jobs.push(blocking(
+                    move || {
+                        let home = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME"));
+                        faderust_core::problem_report(
+                            faderust_core::update::own_version(),
+                            faderust_core::run_selftest(&core, bundled_plugin_version()),
+                            &faderust_core::log::tail(200),
+                            home.ok().as_deref(),
+                        )
+                    },
+                    |t| Message::Loaded(Loaded::Report(t)),
+                ));
             }
             Edit::CopyChecks => {
                 if let Some(c) = &self.checks {
