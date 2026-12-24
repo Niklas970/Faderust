@@ -46,14 +46,14 @@
 - **Geräte kommen und gehen.** Bluetooth-Kopfhörer aus- und wieder einschalten, USB-Gerät abziehen: Faderust verbindet neu, ohne die anderen Geräte zu unterbrechen.
 - **Multipoint-freundlich.** Bluetooth-Ausgänge gibt Faderust bei Stille frei (nach 30 s, pro Ausgang einstellbar), damit die Kopfhörer zum Handy wechseln können. Kommt wieder Ton, öffnen sie sich von selbst.
 - **Effekte pro Eingang:** Rauschunterdrückung ([RNNoise](https://jmvalin.ca/demo/rnnoise/), gegen Tastatur und Lüfter), Low-Cut, Drei-Band-EQ, Gate, Kompressor und Limiter. Die Rauschunterdrückung läuft bei Geräten mit 48 kHz und verzögert den Ton um 10 ms.
-- **Deutsch und Englisch.** Die Sprache folgt Windows und lässt sich unter „Design“ umstellen.
-- **Einstellungen speichern sich selbst.** Der Geräte-Dialog übernimmt Änderungen kurz nach der letzten Eingabe.
-- **Selbsttest.** Unter „Geräte“ prüft Faderust Geräte, Puffer, Rückkopplung, Fernsteuerung und Stream-Deck-Plugin und zeigt, was in Ordnung ist und was nicht. Der Bericht lässt sich für ein Issue kopieren.
+- **Deutsch und Englisch.** Die Sprache folgt Windows und lässt sich unter „Einstellungen → Aussehen“ umstellen.
+- **Einstellungen speichern sich selbst.** Das Einstellungsfenster übernimmt Änderungen kurz nach der letzten Eingabe.
+- **Selbsttest.** Mit eingeschaltetem Debug-Modus (Einstellungen → System) prüft Faderust Geräte, Puffer, Rückkopplung, Fernsteuerung und Stream-Deck-Plugin und zeigt, was in Ordnung ist und was nicht. Der Bericht lässt sich für ein Issue kopieren.
 - **Windows-Sound aus einer Hand:** Standardgeräte für Wiedergabe, Aufnahme und Anrufe sowie die Lautstärke pro Gerät.
 - **Presets, Autostart im Tray, Updates in der App** (mit Signaturprüfung) und ein **Stream-Deck-Plugin**.
 - **Kompakt und im Vordergrund.** Zwei Knöpfe in der Titelleiste: schmale Ansicht ohne Beschriftungen und „Immer im Vordergrund“, z. B. neben einem Spiel. Beides bleibt gespeichert.
-- **Mini-Mixer im Tray (optional).** Unter „Design“ lässt sich einstellen, dass ein Klick aufs Tray-Symbol einen kleinen Mixer unten rechts über der Taskbar öffnet. Er schließt sich beim Klick daneben.
-- **Lautstärke-Anzeige (optional).** Ändert das Stream Deck einen Pegel oder schaltet stumm, erscheint kurz unten am Bildschirm Name und neuer Wert. Die Anzeige nimmt keinen Fokus, lässt Klicks durch und ist unter „Design“ abschaltbar.
+- **Mini-Mixer im Tray (optional).** Unter „Einstellungen → System“ lässt sich einstellen, dass ein Klick aufs Tray-Symbol einen kleinen Mixer unten rechts über der Taskbar öffnet. Er schließt sich beim Klick daneben.
+- **Lautstärke-Anzeige (optional).** Ändert das Stream Deck einen Pegel oder schaltet stumm, erscheint kurz unten am Bildschirm Name und neuer Wert. Die Anzeige nimmt keinen Fokus, lässt Klicks durch und ist unter „Einstellungen → System“ abschaltbar.
 - **Echo und Soundboard.** Echo als Effekt pro Eingang (Slapback, Raum, Hall) und ein Soundboard, das WAV- und MP3-Dateien auf einem eigenen Streifen abspielt.
 - **Design nach Geschmack.** Viele Designs (Dunkel, Hell, Carbon, Mitternacht, Sonnenuntergang, Terminal-Grün, Papier und mehr), Kappen-Stile, Pegel-Formen, Dichte sowie eigene Akzent- und Signalfarben. Die Vorschau unter „Einstellungen → Aussehen → Anpassen“ zeigt jede Änderung sofort, ein Profil speichert das ganze Design unter einem Namen.
 - **Meldungen als Karten.** Hinweise erscheinen oben rechts als kleine Karten, die von selbst verschwinden.
@@ -65,7 +65,7 @@
     <td><img src="assets/matrix.png" alt="Matrix: jeder Eingang auf jedem Ausgang einzeln geregelt"><br><b>Matrix:</b> jeder Eingang auf jedem Ausgang einzeln, z. B. das Mikro leiser auf dem Kopfhörer als im Stream.</td>
   </tr>
   <tr>
-    <td><img src="assets/design.png" alt="Design-Fenster mit Live-Vorschau, Designs und Profilen"><br><b>Design:</b> Live-Vorschau mit Beispielstreifen, Designs, Kappen, Dichte und Farben.</td>
+    <td><img src="assets/design.png" alt="Einstellungen, Seite Aussehen"><br><b>Aussehen:</b> Design, Stil, Akzentfarbe, Ansicht und Sprache; „Anpassen“ öffnet die Einzelschalter.</td>
   </tr>
 </table>
 
@@ -73,7 +73,7 @@
 
 ![Neun Designs: Dunkel, Hell, Carbon, GitHub-Dunkel, Mitternacht, Sonnenuntergang, Terminal-Grün, Neon-Pult und Papier](assets/designs.png)
 
-Dunkel, Hell, Carbon, GitHub-Dunkel, Mitternacht, Sonnenuntergang, Terminal-Grün, Neon-Pult und Papier (Sepia, Tinte auf Papier): ein Klick unter „Design“ und alles ändert sich. Dazu kommen Kappen-Stile (Standard, Flach, Leuchtend, Pille, Neon, Hardware, Kachel), Pegel-Formen, Dichte, eigene Akzent- und Signalfarben und Profile, die das ganze Design speichern.
+Dunkel, Hell, Carbon, GitHub-Dunkel, Mitternacht, Sonnenuntergang, Terminal-Grün, Neon-Pult und Papier (Sepia, Tinte auf Papier): ein Klick unter „Einstellungen → Aussehen“ und alles ändert sich. Dazu kommen Kappen-Stile (Standard, Flach, Leuchtend, Pille, Neon, Hardware, Kachel), Pegel-Formen, Dichte, eigene Akzent- und Signalfarben und Profile, die das ganze Design speichern.
 
 ## Einstellungsfenster
 
@@ -86,7 +86,7 @@ Dunkel, Hell, Carbon, GitHub-Dunkel, Mitternacht, Sonnenuntergang, Terminal-Grü
 
 <table>
   <tr>
-    <td width="50%" valign="top"><img src="assets/dialog-devices.png" alt="Geräte"><br><b>Geräte</b><br>Eingänge, Ausgänge, Freigabezeit und Faderust Kabel.</td>
+    <td width="50%" valign="top"><img src="assets/dialog-devices.png" alt="Einstellungen, Seite Audio"><br><b>Einstellungen</b><br>Audio, Aussehen, Verbindungen und System in einem Fenster.</td>
     <td width="50%" valign="top"><img src="assets/dialog-apps.png" alt="Programme"><br><b>Programme</b><br>Programme einem Kabel zuweisen und als Eingang hinzufügen.</td>
   </tr>
 </table>
@@ -107,11 +107,11 @@ Voraussetzung: Windows 10 (ab Version 2004) oder Windows 11.
 
 ## Erste Schritte
 
-1. **Geräte** öffnen und Eingänge (Mikrofon, Line-In, Faderust Kabel) und Ausgänge (Kopfhörer, Lautsprecher, Stream) anlegen. Bluetooth braucht etwa 80 ms Puffer, USB meist 30 bis 60 ms.
+1. **Einstellungen → Audio** öffnen und Eingänge (Mikrofon, Line-In, Faderust Kabel) und Ausgänge (Kopfhörer, Lautsprecher, Stream) anlegen. Bluetooth braucht etwa 80 ms Puffer, USB meist 30 bis 60 ms.
 2. Im **Pult** mit A1–A3 wählen, wohin ein Eingang spielt. Der Fader regelt alle eingeschalteten Ausgänge gemeinsam.
 3. Fader bedienen: ziehen, Mausrad (mit Shift feiner), Doppelklick auf 0 dB, oder auf die dB-Zahl darunter klicken und einen Wert eintippen.
 4. **Effekte** unter einem Streifen öffnet Low-Cut, EQ und Gate.
-5. Unter **Design** zwischen Pult und Matrix wechseln, die Seite der Ausgänge und die Farben wählen.
+5. Unter **Einstellungen → Aussehen** zwischen Pult und Matrix wechseln, die Seite der Ausgänge und die Farben wählen.
 
 ### Programme
 
@@ -119,13 +119,13 @@ Voraussetzung: Windows 10 (ab Version 2004) oder Windows 11.
 
 ### Mikrofon für Discord, Teams & Co.
 
-Unter **Geräte** legt **+ Programm-Mikro** einen Ausgang auf einem freien Faderust Kabel an, auf dem nur das Mikrofon mit seinen Effekten liegt. Im Programm wählst du die Aufnahme-Seite desselben Kabels als Mikrofon. Rückkopplungen (ein Ausgang spielt auf das Kabel, von dem ein Eingang kommt) schaltet Faderust stumm und zeigt „Schleife“.
+Unter **Einstellungen → Verbindungen** legt **+ Programm-Mikro** einen Ausgang auf einem freien Faderust Kabel an, auf dem nur das Mikrofon mit seinen Effekten liegt. Im Programm wählst du die Aufnahme-Seite desselben Kabels als Mikrofon. Rückkopplungen (ein Ausgang spielt auf das Kabel, von dem ein Eingang kommt) schaltet Faderust stumm und zeigt „Schleife“.
 
 ### Faderust Kabel
 
 Das Faderust Kabel ist ein virtuelles USB-Soundgerät (Stereo, 48 kHz, 24 Bit), das Faderust selbst bereitstellt. Faderust zeigt es als „Faderust Kabel (Wiedergabe)“ und „Faderust Kabel (Aufnahme)“; was ein Programm auf die Wiedergabe-Seite spielt, kommt auf der Aufnahme-Seite wieder heraus.
 
-1. Unter **Geräte** → **Faderust Kabel** auf **Einrichten** klicken (einmalig, mit einer Administrator-Abfrage). Faderust lädt dabei [usbip-win2](https://github.com/vadimgrn/usbip-win2) herunter, prüft die Prüfsumme und installiert es im Hintergrund. In der Windows-App-Liste erscheint es nicht extra.
+1. Unter **Einstellungen → Verbindungen** → **Faderust Kabel** auf **Einrichten** klicken (einmalig, mit einer Administrator-Abfrage). Faderust lädt dabei [usbip-win2](https://github.com/vadimgrn/usbip-win2) herunter, prüft die Prüfsumme und installiert es im Hintergrund. In der Windows-App-Liste erscheint es nicht extra.
 2. **Faderust Kabel** einschalten und die Anzahl wählen (1 bis 4), zum Beispiel eines für das Mikrofon und eines für Programme. Windows zeigt sie in seinen Einstellungen als „Faderust Cable“, „Faderust Cable 2“ und so weiter.
 3. **Entfernen** nimmt die Einrichtung samt usbip-win2 wieder zurück.
 
@@ -133,13 +133,12 @@ Hinweis: Das Kabel ist noch ein Test und auf wenig Hardware erprobt.
 
 ### Ton von einem anderen Rechner
 
-Faderust kann Ton von einem zweiten Rechner im Heimnetz (zum Beispiel ein Laptop mit Linux oder macOS) als Eingang annehmen. Es nutzt das offene Format [VBAN](https://vb-audio.com/Voicemeeter/vban.htm) (UDP-Ports 6980 und 6981). Der Ton ist verschlüsselt: Das Koppeln läuft über SPAKE2 mit dem Code, jedes Paket wird mit ChaCha20-Poly1305 versiegelt.
+Faderust kann Ton von einem zweiten Rechner im Heimnetz (zum Beispiel ein Laptop mit Linux) als Eingang annehmen. Es nutzt das offene Format [VBAN](https://vb-audio.com/Voicemeeter/vban.htm) (UDP-Ports 6980 und 6981). Der Ton ist verschlüsselt: Das Koppeln läuft über SPAKE2 mit dem Code, jedes Paket wird mit ChaCha20-Poly1305 versiegelt.
 
 1. In Faderust **+ Eingang** → **Netzwerk (VBAN, UDP 6980)**. Beim ersten Mal fragt Windows nach der Freigabe für das Netzwerk.
-2. Unter **Geräte** → **Verbindungen** → **Ton von anderem Rechner** auf **Koppeln starten** klicken. Zwei Minuten lang erscheint ein sechsstelliger Code.
-3. Auf dem anderen Rechner `faderust-send` vom [neuesten Release](https://github.com/Niklas970/faderust/releases/latest) laden (`linux-x86_64` oder `macos-universal`), entpacken und mit `./faderust-send` starten. Es findet den Faderust-PC selbst, fragt einmal nach dem Code und sendet dann das Standard-Mikrofon. Unter macOS vorher die Download-Markierung entfernen (`xattr -d com.apple.quarantine faderust-send`) und das Mikrofon erlauben. Wird der PC nicht gefunden, probiert `--to <Adresse>` eine Adresse.
-4. Beim nächsten Mal reicht `./faderust-send`. `--list` zeigt die Eingabegeräte, `--device <Teil des Namens>` wählt eines. **Entfernen** neben einem gekoppelten Gerät hebt die Kopplung auf.
-5. Für den Ton des ganzen Rechners statt eines Mikrofons: unter Linux `PULSE_SOURCE` auf eine „Monitor“-Quelle setzen (`pactl list short sources`), unter macOS den Ton über ein Loopback-Gerät wie BlackHole leiten und das mit `--device` wählen.
+2. Unter **Einstellungen → Verbindungen** → **Ton von anderem Rechner** auf **Koppeln starten** klicken. Zwei Minuten lang erscheint ein sechsstelliger Code.
+3. Auf dem anderen Rechner `faderust-send` vom [neuesten Release](https://github.com/Niklas970/faderust/releases/latest) laden (`faderust-send-linux-x86_64` oder `faderust-send-windows-x86_64.exe`) und starten, unter Linux vorher ausführbar machen (`chmod +x faderust-send-linux-x86_64`). Es öffnet ein Fenster, findet den Faderust-PC selbst und fragt einmal nach dem Code. Wird der PC nicht gefunden, die IP-Adresse eintragen.
+4. Im Fenster wählst du die Quelle: den Ton des ganzen Rechners oder ein Mikrofon. Unter Linux braucht der Rechner-Ton `pactl` und `parec`. **Entfernen** neben einem gekoppelten Gerät in Faderust hebt die Kopplung auf.
 
 Faderust spielt nur Ton, dessen Stream-Name ein Kopplungs-Token ist; andere VBAN-Sender können also mitsenden, wenn sie dieses Token als Stream-Namen verwenden. Auf echter Hardware noch nicht getestet.
 
@@ -155,7 +154,7 @@ Einstellungen, Presets und das Protokoll bleiben in `%APPDATA%\Faderust`. Wenn d
 
 ## Grenzen
 
-- Programme merken sich Fader, Ausgänge und Effekte, solange ihr Streifen im Pult bleibt: Startet Discord neu, kommt es mit seinen alten Einstellungen zurück. Entfernst du den Streifen unter „Geräte“, sind sie weg.
+- Programme merken sich Fader, Ausgänge und Effekte, solange ihr Streifen im Pult bleibt: Startet Discord neu, kommt es mit seinen alten Einstellungen zurück. Entfernst du den Streifen unter „Einstellungen → Audio“, sind sie weg.
 - Kein eigener Kernel-Treiber. Die virtuellen Kabel („Faderust Kabel“, bis zu vier) sind USB-Soundgeräte, die Faderust selbst per USB/IP bereitstellt. Windows bindet dafür seinen eingebauten USB-Audiotreiber; der USB/IP-Teil ist [usbip-win2](https://github.com/vadimgrn/usbip-win2) (BSD-2, von Microsoft signiert), das die Einrichtung einmalig installiert.
 - Windows liefert den Ton pro Programm, nicht pro Browser-Tab oder Web-App. Alles aus einem Browser läuft über denselben Audio-Prozess.
 - Bluetooth braucht nach einer Freigabe etwa eine Sekunde, bis wieder Ton kommt. Wer das nicht will, stellt den Ausgang auf „Nie frei“.
@@ -189,7 +188,7 @@ Vor einem Commit: `cargo fmt`, `cargo clippy -- -D warnings`, `cargo test`. Neue
 
 ## Stream Deck
 
-Das Plugin in [`streamdeck/`](streamdeck/README.md) steuert Faderust vom Elgato Stream Deck: Fader per Drehregler oder Taste, Stummschalten (auch alle Ausgänge auf einmal), feste Pegel, Presets, Windows-Standardgerät und eine fertige Faderust-Seite für das Stream Deck mit 15 Tasten (alles stumm, Presets, Streifen, Master). `com.niklas970.faderust.streamDeckPlugin` aus den [Releases](https://github.com/Niklas970/faderust/releases) doppelklicken (Stream Deck 7.1 oder neuer). Ab da liefert das Setup das Plugin mit: unter „Geräte“ zeigt Faderust, ob eine neuere Plugin-Version bereitliegt, und öffnet sie mit einem Klick in der Stream-Deck-Software, die dann nur noch um Bestätigung bittet.
+Das Plugin in [`streamdeck/`](streamdeck/README.md) steuert Faderust vom Elgato Stream Deck: Fader per Drehregler oder Taste, Stummschalten (auch alle Ausgänge auf einmal), feste Pegel, Presets, Windows-Standardgerät und eine fertige Faderust-Seite für das Stream Deck mit 15 Tasten (alles stumm, Presets, Streifen, Master). `com.niklas970.faderust.streamDeckPlugin` aus den [Releases](https://github.com/Niklas970/faderust/releases) doppelklicken (Stream Deck 7.1 oder neuer). Ab da liefert das Setup das Plugin mit: unter „Einstellungen → Verbindungen“ zeigt Faderust, ob eine neuere Plugin-Version bereitliegt, und öffnet sie mit einem Klick in der Stream-Deck-Software, die dann nur noch um Bestätigung bittet.
 
 ## Lizenz
 

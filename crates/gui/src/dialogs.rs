@@ -747,7 +747,7 @@ fn apps(app: &App) -> Element<'_, Message> {
             if !data.devices.iter().any(|d| d.cable) {
                 list = list.push(
                     container(
-                        text("Noch kein Faderust Kabel. Mit „+ Eingang“ nimmt Faderust ein Programm direkt auf. Damit es dann nicht zusätzlich über die Boxen läuft, braucht es ein Gerät, das du nicht hörst: das Faderust Kabel (Einrichtung unter Geräte).")
+                        text("Noch kein Faderust Kabel. Mit „+ Eingang“ (Einstellungen → Audio) nimmt Faderust ein Programm direkt auf. Damit es dann nicht zusätzlich über die Boxen läuft, braucht es ein Gerät, das du nicht hörst: das Faderust Kabel (Einrichtung unter Einstellungen → Verbindungen).")
                             .size(13)
                             .color(text_color()),
                     )
@@ -1019,11 +1019,11 @@ fn help() -> Element<'static, Message> {
         card(
             "Erste Schritte",
             column![
-                step(1, "Ausgang wählen", "Mit „+ Ausgang“ deine Kopfhörer oder Lautsprecher aussuchen."),
-                step(2, "Eingang hinzufügen", "„+ Eingang“ nimmt ein Mikrofon oder ein anderes Gerät auf den Streifen."),
+                step(1, "Ausgang wählen", "Unter Einstellungen → Audio mit „+ Ausgang“ deine Kopfhörer oder Lautsprecher aussuchen."),
+                step(2, "Eingang hinzufügen", "Ebenfalls unter Einstellungen → Audio: „+ Eingang“ nimmt ein Mikrofon oder ein anderes Gerät auf den Streifen."),
                 step(3, "Programme einschalten", "„+ Programm“ öffnet die Liste. Der Schalter „Über Faderust“ leitet den Ton eines Programms über Faderust. Dafür braucht es das Faderust Kabel (Einstellungen → Verbindungen)."),
-                step(4, "Mischen", "Fader ziehen oder das Mausrad benutzen. M schaltet stumm, A1 bis A3 wählen den Ausgang. Streifen lassen sich am Kopf verschieben."),
-                step(5, "Merken", "Presets speichern deine Einstellung. Unter Design änderst du Farben und Aussehen."),
+                step(4, "Mischen", "Fader ziehen oder das Mausrad benutzen. MUTE schaltet stumm, A1 bis A3 wählen den Ausgang. Streifen lassen sich am Kopf verschieben."),
+                step(5, "Merken", "Presets speichern deine Einstellung. Farben und Aussehen änderst du unter Einstellungen → Aussehen."),
             ]
             .spacing(14),
         ),
