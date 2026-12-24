@@ -34,6 +34,7 @@ const TABLE: &[(&str, &str)] = &[
     ("Laute und leise Stimme angleichen", "Even out loud and quiet speech"),
     ("Spitzen abfangen (Limiter)", "Catch peaks (limiter)"),
     ("Der Limiter verhindert, dass es beim Lachen oder Rufen übersteuert.", "The limiter stops laughing or shouting from clipping."),
+    ("Noch keine Programme. Mit „+ Programm“ bekommt der Ton eines Programms einen eigenen Streifen. Dafür braucht es das Faderust Kabel (Einstellungen → Verbindungen).", "No programs yet. “+ Program” gives a program’s sound its own strip. This needs the Faderust cable (Settings → Connections)."),
     ("+ Programm", "+ Program"),
     ("AUS", "OFF"),
     ("AUSGÄNGE", "OUTPUTS"),
