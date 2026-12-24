@@ -45,7 +45,7 @@
 - **Tidy.** Outputs can be hidden with the × and come back by themselves as soon as sound plays on them again.
 - **Devices come and go.** Switch Bluetooth headphones off and on, unplug a USB device: Faderust reconnects without interrupting the other devices.
 - **Multipoint friendly.** Faderust releases Bluetooth outputs during silence (after 30 s, adjustable per output) so the headphones can switch to the phone. When sound returns, they reopen by themselves.
-- **Effects per input:** noise suppression ([RNNoise](https://jmvalin.ca/demo/rnnoise/), against keyboard and fan noise), low-cut, three-band EQ and gate. Noise suppression runs on 48 kHz devices and delays the sound by 10 ms.
+- **Effects per input:** noise suppression ([RNNoise](https://jmvalin.ca/demo/rnnoise/), against keyboard and fan noise), low-cut, three-band EQ, gate, compressor and limiter. Noise suppression runs on 48 kHz devices and delays the sound by 10 ms.
 - **German and English.** The language follows Windows and can be changed under "Design".
 - **Settings save themselves.** The devices dialog applies changes shortly after the last input.
 - **Self-test.** Under "Devices" Faderust checks devices, buffers, feedback, remote control and the Stream Deck plugin and shows what is fine and what is not. The report can be copied for an issue.
