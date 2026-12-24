@@ -18,6 +18,7 @@ mod files;
 mod i18n;
 mod icons;
 mod media;
+mod midi;
 mod osd;
 mod picker;
 mod scale;
@@ -366,6 +367,11 @@ pub struct App {
     pub all_designs: bool,
     /// Tab shown in the devices dialog: 0 devices, 1 connections, 2 advanced.
     pub devices_tab: u8,
+    /// The MIDI ports there are, and when they were last looked for.
+    midi_ports: Vec<String>,
+    midi_looked: Instant,
+    #[cfg(windows)]
+    midi: Option<midi::Midi>,
     /// Name typed for a new design profile.
     pub profile_name: String,
     /// The programs window lists every playback device, not only the cables.
@@ -539,6 +545,9 @@ pub enum Edit {
     CopyLog,
     CopyLogAll,
     CopyChecks,
+    MidiPort(String),
+    MidiLearn(Option<midi::Target>),
+    MidiForget(midi::Target),
     InstallDeck,
     Mode(&'static str),
     OutputEdge(bool),
@@ -1436,6 +1445,43 @@ impl App {
         )
     }
 
+    fn save_midi_map(&mut self) {
+        shell::save_prefs(&self.dir, &self.prefs);
+        #[cfg(windows)]
+        if let Some(midi) = &self.midi {
+            midi.set_map(&self.prefs.midi_map);
+        }
+    }
+
+    /// Looks for controllers now and then (they come and go) and takes over
+    /// what was just learned. Nothing happens without MIDI in use.
+    fn poll_midi(&mut self) {
+        #[cfg(windows)]
+        {
+            let settings = self.dialog == Some(Dialog::Settings) && self.devices_tab == 1;
+            if self.prefs.midi_port.is_empty() && !settings && self.midi.is_none() {
+                return;
+            }
+            if let Some((control, target)) = self.midi.as_ref().and_then(|m| m.learned()) {
+                midi::assign(&mut self.prefs.midi_map, control, target);
+                self.save_midi_map();
+            }
+            if self.midi_looked.elapsed() < Duration::from_secs(3) {
+                return;
+            }
+            self.midi_looked = Instant::now();
+            self.midi_ports = midi::Midi::ports();
+            if self.midi.is_none() && !self.prefs.midi_port.is_empty() {
+                let midi = midi::Midi::new(Arc::clone(&self.core));
+                midi.set_map(&self.prefs.midi_map);
+                self.midi = Some(midi);
+            }
+            if let Some(midi) = &mut self.midi {
+                midi.follow(&self.prefs.midi_port, &self.midi_ports);
+            }
+        }
+    }
+
     fn load_log(&self) -> Task<Message> {
         blocking(
             || faderust_core::log::tail(150),
@@ -1847,6 +1893,10 @@ impl App {
             logo: image::Handle::from_bytes(LOGO),
             #[cfg(windows)]
             tray: tray_icon(),
+            midi_ports: Vec::new(),
+            midi_looked: Instant::now() - Duration::from_secs(60),
+            #[cfg(windows)]
+            midi: None,
             update: None,
             updating: false,
             prefetching: false,
@@ -2614,6 +2664,7 @@ impl App {
                 }
             }
             Message::Frame(now) => {
+                self.poll_midi();
                 // A sender was paired or removed: keep the list.
                 let net = faderust_core::net::pair::version();
                 if net != self.net_ver {
@@ -3200,6 +3251,25 @@ impl App {
                 self.jobs.push(blocking(faderust_core::log::all, |t| {
                     Message::Loaded(Loaded::LogAll(t))
                 }));
+            }
+            Edit::MidiPort(port) => {
+                self.prefs.midi_port = port;
+                shell::save_prefs(&self.dir, &self.prefs);
+                // Look at once.
+                self.midi_looked = Instant::now() - Duration::from_secs(60);
+                self.poll_midi();
+            }
+            Edit::MidiLearn(target) => {
+                #[cfg(windows)]
+                if let Some(midi) = &self.midi {
+                    midi.learn(target);
+                }
+                #[cfg(not(windows))]
+                let _ = target;
+            }
+            Edit::MidiForget(target) => {
+                self.prefs.midi_map.retain(|b| b.target != target);
+                self.save_midi_map();
             }
             Edit::CopyChecks => {
                 if let Some(c) = &self.checks {
