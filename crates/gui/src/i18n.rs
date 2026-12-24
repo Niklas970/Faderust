@@ -34,6 +34,8 @@ const TABLE: &[(&str, &str)] = &[
     ("„Fehler melden“ kopiert Version, Selbsttest und das Ende des Protokolls und öffnet GitHub. Vor dem Absenden durchlesen: Gerätenamen stehen darin.", "“Report a problem” copies the version, the self-test and the end of the log and opens GitHub. Read it before sending: it names your devices."),
     ("Bericht kopiert. Auf der Seite mit Strg+V einfügen.", "Report copied. Paste it on the page with Ctrl+V."),
     ("Bericht kopiert. Seite:", "Report copied. Page:"),
+    ("Anzeigen", "Show"),
+    ("Beenden", "Quit"),
     ("Noch keine Programme. Mit „+ Programm“ bekommt der Ton eines Programms einen eigenen Streifen. Dafür braucht es das Faderust Kabel (Einstellungen → Verbindungen).", "No programs yet. “+ Program” gives a program’s sound its own strip. This needs the Faderust cable (Settings → Connections)."),
     ("+ Programm", "+ Program"),
     ("AUS", "OFF"),
