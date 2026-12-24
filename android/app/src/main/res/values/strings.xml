@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Faderust Send</string>
     <string name="intro">Sends what this phone plays to Faderust on your computer. In Faderust choose Settings &gt; Connections &gt; Sound from another computer &gt; Start pairing.</string>
-    <string name="address">IP address of the computer (only if it is not found)</string>
+    <string name="address">IP address (only if needed)</string>
     <string name="search">Find computer</string>
     <string name="searching">Searching …</string>
     <string name="not_found">Faderust was not found. Same Wi-Fi? Network input added in Faderust?</string>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="intro">Sendet, was dieses Handy abspielt, an Faderust auf deinem PC. In Faderust: Einstellungen &gt; Verbindungen &gt; Ton von einem anderen Computer &gt; Koppeln starten.</string>
-    <string name="address">IP-Adresse des PCs (nur wenn er nicht gefunden wird)</string>
+    <string name="address">IP-Adresse (nur falls nötig)</string>
     <string name="search">PC suchen</string>
     <string name="searching">Suche …</string>
     <string name="not_found">Faderust nicht gefunden. Gleiches WLAN? Netzwerk-Eingang in Faderust hinzugefügt?</string>
