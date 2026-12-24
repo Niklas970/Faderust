@@ -27,8 +27,8 @@ const USAGE: &str = "faderust-send: sends an input device to Faderust on another
   faderust-send --list
   faderust-send [--device NAME] [--pair CODE] [--to HOST[:PORT]]
 
-The first time: in Faderust choose Devices > Network > Start pairing, then run
-faderust-send and enter the code it shows (or give it with --pair). Faderust is
+The first time: in Faderust choose Settings > Connections > Sound from another
+computer > Start pairing, then run faderust-send and enter the code it shows (or give it with --pair). Faderust is
 found on the network by itself; --to is only needed when it is not found.
 
   --device  part of the input device's name (default: the default input)
