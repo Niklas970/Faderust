@@ -47,6 +47,8 @@ const TABLE: &[(&str, &str)] = &[
     ("Strg+Alt+F10", "Ctrl+Alt+F10"),
     ("Strg+Alt+F11", "Ctrl+Alt+F11"),
     ("Strg+Alt+F12", "Ctrl+Alt+F12"),
+    ("Anzeigen", "Show"),
+    ("Beenden", "Quit"),
     ("Noch keine Programme. Mit „+ Programm“ bekommt der Ton eines Programms einen eigenen Streifen. Dafür braucht es das Faderust Kabel (Einstellungen → Verbindungen).", "No programs yet. “+ Program” gives a program’s sound its own strip. This needs the Faderust cable (Settings → Connections)."),
     ("+ Programm", "+ Program"),
     ("AUS", "OFF"),

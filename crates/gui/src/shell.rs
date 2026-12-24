@@ -467,55 +467,114 @@ pub fn is_visible(v: &Visible) -> bool {
 
 #[cfg(windows)]
 pub mod tray {
-    //! Tray icon with "Anzeigen" and "Beenden"; a left click shows the window.
+    //! Tray icon with a menu (show, mute inputs, presets, quit); a left click
+    //! shows the window.
 
-    use tray_icon::menu::{Menu, MenuEvent, MenuItem};
+    use crate::i18n::tr;
+    use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
     use tray_icon::{
         Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent,
     };
 
+    /// What the menu shows; it is built again when this changes.
+    #[derive(PartialEq, Clone, Default)]
+    pub struct Entries {
+        /// Label and muted state of every input.
+        pub inputs: Vec<(String, bool)>,
+        pub presets: Vec<String>,
+    }
+
     pub struct Tray {
-        _icon: TrayIcon,
-        show: tray_icon::menu::MenuId,
-        quit: tray_icon::menu::MenuId,
+        icon: TrayIcon,
+        /// The entries and the word for "show" (it follows the language).
+        shown: Option<(Entries, String)>,
     }
 
     pub enum Action {
         Show,
         /// Left click on the icon.
         Click,
+        /// Mute or unmute the input with this index.
+        Mute(usize),
+        Preset(String),
         Quit,
+    }
+
+    /// A single "&" would mark a keyboard shortcut.
+    fn label(text: &str) -> String {
+        text.replace('&', "&&")
+    }
+
+    fn menu(entries: &Entries) -> Option<Menu> {
+        let menu = Menu::new();
+        menu.append(&MenuItem::with_id("show", tr("Anzeigen"), true, None))
+            .ok()?;
+        if !entries.inputs.is_empty() {
+            let mute = Submenu::new(tr("Stumm"), true);
+            for (i, (name, muted)) in entries.inputs.iter().enumerate() {
+                let id = format!("mute:{i}");
+                mute.append(&CheckMenuItem::with_id(id, label(name), true, *muted, None))
+                    .ok()?;
+            }
+            menu.append(&mute).ok()?;
+        }
+        if !entries.presets.is_empty() {
+            let presets = Submenu::new(tr("Presets"), true);
+            for name in &entries.presets {
+                let id = format!("preset:{name}");
+                presets
+                    .append(&MenuItem::with_id(id, label(name), true, None))
+                    .ok()?;
+            }
+            menu.append(&presets).ok()?;
+        }
+        menu.append(&PredefinedMenuItem::separator()).ok()?;
+        menu.append(&MenuItem::with_id("quit", tr("Beenden"), true, None))
+            .ok()?;
+        Some(menu)
     }
 
     impl Tray {
         /// `rgba` is the icon as RGBA pixels of `size` × `size`.
         pub fn new(rgba: Vec<u8>, size: u32) -> Option<Tray> {
-            let menu = Menu::new();
-            let show = MenuItem::new("Anzeigen", true, None);
-            let quit = MenuItem::new("Beenden", true, None);
-            menu.append_items(&[&show, &quit]).ok()?;
             let icon = TrayIconBuilder::new()
                 .with_tooltip("Faderust")
-                .with_menu(Box::new(menu))
+                .with_menu(Box::new(menu(&Entries::default())?))
                 .with_menu_on_left_click(false)
                 .with_icon(Icon::from_rgba(rgba, size, size).ok()?)
                 .build()
                 .ok()?;
-            Some(Tray {
-                _icon: icon,
-                show: show.id().clone(),
-                quit: quit.id().clone(),
-            })
+            Some(Tray { icon, shown: None })
+        }
+
+        /// Brings the menu up to date.
+        pub fn sync(&mut self, entries: Entries) {
+            let next = Some((entries, tr("Anzeigen").to_string()));
+            if self.shown != next {
+                if let Some((entries, _)) = &next {
+                    if let Some(menu) = menu(entries) {
+                        self.icon.set_menu(Some(Box::new(menu)));
+                        self.shown = next;
+                    }
+                }
+            }
         }
 
         /// What the user did with the icon since the last call.
-        pub fn poll(&self) -> Vec<Action> {
+        pub fn poll(&mut self) -> Vec<Action> {
             let mut out = vec![];
             while let Ok(e) = MenuEvent::receiver().try_recv() {
-                if e.id == self.show {
+                let id = e.id.0.as_str();
+                if id == "show" {
                     out.push(Action::Show);
-                } else if e.id == self.quit {
+                } else if id == "quit" {
                     out.push(Action::Quit);
+                } else if let Some(i) = id.strip_prefix("mute:").and_then(|i| i.parse().ok()) {
+                    // The click already flipped the tick: build the menu again.
+                    self.shown = None;
+                    out.push(Action::Mute(i));
+                } else if let Some(name) = id.strip_prefix("preset:") {
+                    out.push(Action::Preset(name.to_string()));
                 }
             }
             while let Ok(e) = TrayIconEvent::receiver().try_recv() {
