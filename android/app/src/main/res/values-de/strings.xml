@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intro">Sendet, was dieses Handy abspielt, an Faderust auf deinem PC. In Faderust: Einstellungen &gt; Verbindungen &gt; Ton von einem anderen Computer &gt; Koppeln starten.</string>
+    <string name="address">IP-Adresse des PCs (nur wenn er nicht gefunden wird)</string>
+    <string name="search">PC suchen</string>
+    <string name="searching">Suche …</string>
+    <string name="not_found">Faderust nicht gefunden. Gleiches WLAN? Netzwerk-Eingang in Faderust hinzugefügt?</string>
+    <string name="code">6-stelliger Code aus Faderust</string>
+    <string name="pair">Koppeln</string>
+    <string name="choose_first">Erst den PC suchen und den Code eingeben.</string>
+    <string name="paired_with">Gekoppelt mit „%1$s“</string>
+    <string name="start">Ton senden</string>
+    <string name="stop">Stoppen</string>
+    <string name="toggle">Am PC pausieren / fortsetzen</string>
+    <string name="forget">Neu koppeln</string>
+    <string name="sending">Ton geht an „%1$s“</string>
+    <string name="stopped">Es wird nichts gesendet.</string>
+    <string name="need_audio">Ohne die Aufnahme-Berechtigung kann kein Ton gesendet werden.</string>
+    <string name="failed">Fehler: %1$s</string>
+    <string name="note">Manche Apps (z. B. einige Streamingdienste und Anrufe) lassen ihren Ton nicht aufnehmen; sie bleiben stumm.</string>
+    <string name="channel">Senden</string>
+</resources>
