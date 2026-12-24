@@ -11,8 +11,8 @@ use std::sync::{mpsc, Arc, Mutex};
 
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{Device, FromSample, Sample, SampleFormat, SizedSample, StreamConfig};
-use faderust_engine::net::secure;
 use faderust_engine::net::{encode, MAX_PACKET_FRAMES};
+use faderust_engine::net::{replay, secure};
 
 pub(crate) fn device_name(d: &Device) -> String {
     d.description()
@@ -192,7 +192,7 @@ impl Packer {
                     let _ = self.socket.send(&sealed);
                 }
             }
-            self.counter = self.counter.wrapping_add(1);
+            self.counter = replay::next_counter(self.counter);
             self.pending.drain(..size);
         }
     }
@@ -343,7 +343,7 @@ pub(crate) fn open(
         rate,
         channels,
         pending: Vec::new(),
-        counter: 0,
+        counter: replay::first_counter(),
         level: Arc::clone(&level),
     };
     match &source.kind {
