@@ -30,6 +30,8 @@ const TABLE: &[(&str, &str)] = &[
     ("(alt)", "(old)"),
     ("+ Ausgang", "+ Output"),
     ("+ Eingang", "+ Input"),
+    ("Anzeigen", "Show"),
+    ("Beenden", "Quit"),
     ("+ Programm", "+ Program"),
     ("AUS", "OFF"),
     ("AUSGÄNGE", "OUTPUTS"),
