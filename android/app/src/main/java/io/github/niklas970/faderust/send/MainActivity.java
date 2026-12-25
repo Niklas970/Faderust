@@ -16,6 +16,7 @@ import android.os.Looper;
 import android.text.InputType;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -275,6 +276,9 @@ public class MainActivity extends Activity {
                 ui.post(() -> {
                     Pairing.save(this, computer[0], computer[1], pairing[0], pairing[1]);
                     code.setText("");
+                    // The number keyboard would stay over the next view.
+                    getSystemService(InputMethodManager.class)
+                            .hideSoftInputFromWindow(code.getWindowToken(), 0);
                     say("");
                 });
             } catch (Exception e) {
