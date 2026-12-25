@@ -79,7 +79,7 @@ def selmute(on):
     return tile(bg+sp+x+mark,c if on else None,OR if on else None,k=1.2)
 out["selmute-on"]=selmute(True); out["selmute-off"]=selmute(False)
 
-out["media-key"]=tile(f'<circle cx="36" cy="35" r="26" fill="#0c0f11" stroke="{G}" stroke-width="3"/><path d="M22 24.5v21a2 2 0 0 0 3 1.7l15-10.5a2 2 0 0 0 0-3.4L25 22.8a2 2 0 0 0-3 1.7z" fill="{G}"/><g fill="{OR}"><rect x="43.5" y="24" width="5" height="22" rx="2"/><rect x="52" y="24" width="5" height="22" rx="2"/></g>',G,k=0.86)
+out["media-key"]=tile(f'<path d="M12 22.5v25a2.5 2.5 0 0 0 3.8 2.1l20-12.5a2.5 2.5 0 0 0 0-4.2l-20-12.5A2.5 2.5 0 0 0 12 22.5z" fill="{G}"/><g fill="{OR}"><rect x="42" y="20" width="8" height="30" rx="3"/><rect x="54" y="20" width="8" height="30" rx="3"/></g>',k=1.0)
 
 # Plain variants without the logo: the plugin draws a program's own icon there.
 def plain(make):
