@@ -13,11 +13,11 @@
     "pack": "streamdeck pack com.niklas970.faderust.sdPlugin --output dist --force"
   },
   "dependencies": {
-    "@elgato/streamdeck": "^3.0.7",
+    "@elgato/streamdeck": "^3.0.8",
     "ws": "^8.23.4"
   },
   "devDependencies": {
-    "@elgato/cli": "^1.10.6",
+    "@elgato/cli": "^1.10.7",
     "@rollup/plugin-commonjs": "^29.1.2",
     "@rollup/plugin-node-resolve": "^16.1.0",
     "@rollup/plugin-terser": "^1.1.0",
