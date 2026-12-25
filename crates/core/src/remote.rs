@@ -84,6 +84,8 @@ enum Request {
     LoadPreset {
         name: String,
     },
+    /// Pause or resume what plays on the paired sender computers.
+    MediaToggle,
     SetDefaultDevice {
         id: String,
         #[serde(default)]
@@ -528,6 +530,28 @@ fn handle(state: &AppState, req: Request) -> Result<bool, String> {
                 )),
             );
             return Ok(false);
+        }
+        Request::MediaToggle => {
+            let senders = crate::net::pair::paired();
+            if senders.is_empty() {
+                return Err(faderust_engine::lang::tr(
+                    "Kein Sender gekoppelt",
+                    "No sender paired",
+                ));
+            }
+            let mut last = Ok(());
+            let mut sent = false;
+            for (token, _) in senders {
+                match crate::net::pair::send_media(&token, crate::net::media::Cmd::Toggle) {
+                    Ok(()) => sent = true,
+                    Err(e) => last = Err(e),
+                }
+            }
+            return if sent {
+                Ok(false)
+            } else {
+                last.map(|()| false)
+            };
         }
         Request::SetDefaultDevice { id, communications } => {
             crate::set_default(&id, communications)?;

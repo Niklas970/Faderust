@@ -29,6 +29,7 @@ const icons = {
   "group-up": ["actions/group/up", 72],
   "group-down": ["actions/group/down", 72],
   "level-key": ["actions/level/key", 72],
+  "media-key": ["actions/media/key", 72],
   "page-key": ["actions/page/key", 72],
   "back-key": ["actions/back/key", 72],
   "selmute-on": ["actions/selmute/on", 72],

@@ -70,6 +70,8 @@ def selmute(on):
     return tile(bg+sp+x+mark,c if on else None,OR if on else None)
 out["selmute-on"]=selmute(True); out["selmute-off"]=selmute(False)
 
+out["media-key"]=tile(f'<path d="M20 18v36l24-18z" fill="{G}"/><g fill="{OR}"><rect x="48" y="20" width="5" height="32" rx="2"/><rect x="58" y="20" width="5" height="32" rx="2"/></g>'.replace('x="48"','x="49"').replace('x="58"','x="58"'))
+
 # Plain variants without the logo: the plugin draws a program's own icon there.
 def plain(make):
     global LOGO_ON

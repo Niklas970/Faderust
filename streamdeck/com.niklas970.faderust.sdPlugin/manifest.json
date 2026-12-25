@@ -268,6 +268,21 @@
       ]
     },
     {
+      "Name": "Pause / Weiter",
+      "UUID": "com.niklas970.faderust.media",
+      "Icon": "imgs/actions/media/key",
+      "Tooltip": "Pausiert oder setzt fort, was auf den gekoppelten Sendern (Netzwerk-Eingang) spielt.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/media/key",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
       "Name": "Faderust-Seite",
       "UUID": "com.niklas970.faderust.page",
       "Icon": "imgs/actions/preset/icon",

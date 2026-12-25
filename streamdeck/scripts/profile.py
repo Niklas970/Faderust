@@ -3,7 +3,7 @@
 
 Layout (5 x 3):  Zurück | Leiser | Lauter | Auswahl stumm | Alles stumm   (Leiser/Lauter/Stumm wirken auf die Auswahl)
                  Streifen 1 … 5 (auswählen)
-                 Master 1, 2 (auswählen) | Auswahl leeren
+                 Master 1, 2 (auswählen) | Auswahl leeren | Pause / Weiter
 Run: python3 scripts/profile.py
 
 The layout copies what Stream Deck 7.6 itself exports (Profiles > Export): everything lives under
@@ -22,7 +22,7 @@ MODEL = "20GBL9901"  # model code of the exported profile this layout was copied
 NS = uuid.UUID("6f1d3c52-7a0e-4b57-9d2a-0f4d1e9c3a11")  # fixed, so the file is reproducible
 
 
-def key(name, action, settings=None, states=1):
+def key(name, action, settings=None, states=1, title=""):
     return {
         "ActionID": str(uuid.uuid5(NS, f"{name}-{action}")),
         "LinkedTitle": True,
@@ -31,17 +31,18 @@ def key(name, action, settings=None, states=1):
         "Resources": None,
         "Settings": settings or {},
         "State": 0,
-        "States": [{"FontFamily": "", "FontSize": 11, "FontStyle": "", "FontUnderline": False, "OutlineThickness": 2, "ShowTitle": True, "TitleAlignment": "bottom", "TitleColor": "#ffffff"} for _ in range(states)],
+        "States": [{"FontFamily": "", "FontSize": 11, "FontStyle": "", "FontUnderline": False, "OutlineThickness": 2, "ShowTitle": True, "Title": title, "TitleAlignment": "bottom", "TitleColor": "#ffffff"} for _ in range(states)],
         "UUID": f"com.niklas970.faderust.{action}",
     }
 
 
-actions = {"0,0": key("Zurück", "back"), "4,0": key("Alles stumm", "panic", states=2)}
+actions = {"0,0": key("Zurück", "back", title="Zurück"), "4,0": key("Alles stumm", "panic", states=2, title="Alles\nstumm")}
 for i in range(5):
     actions[f"{i},1"] = key(f"Streifen {i + 1}", "select", {"target": f"s{i}"}, 2)
 for i in range(2):
     actions[f"{i},2"] = key(f"Master {i + 1}", "select", {"target": f"m{i}"}, 2)
 actions["2,2"] = key("Auswahl leeren", "select", {"target": "clear"}, 2)
+actions["3,2"] = key("Pause / Weiter", "media", title="Pause\nWeiter")
 
 actions["1,0"] = key("Leiser", "group", {"selection": True, "step": -3})
 actions["2,0"] = key("Lauter", "group", {"selection": True, "step": 3})
