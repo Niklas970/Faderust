@@ -67,7 +67,7 @@ def biglogo():
     finally: LOGO_ON=True
 out["page-key"]=biglogo()
 _old_page=tile(''.join(f'<rect x="{x}" y="{y}" width="12" height="11" rx="3" fill="{G}" opacity="{o}"/>' for (x,y,o) in [(15,8,1),(30,8,1),(45,8,0.45),(15,22,1),(30,22,0.45),(45,22,1),(15,36,0.45),(30,36,1),(45,36,1)]))
-out["back-key"]=tile(f'<path d="M44 14L24 28l20 14" fill="none" stroke="{GREY}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>',k=1.3)
+out["back-key"]=tile(f'<path d="M45 16L26 35l19 19" fill="none" stroke="{GREY}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>')
 
 def selmute(on):
     c=OR if on else G
@@ -79,7 +79,7 @@ def selmute(on):
     return tile(bg+sp+x+mark,c if on else None,OR if on else None,k=1.2)
 out["selmute-on"]=selmute(True); out["selmute-off"]=selmute(False)
 
-out["media-key"]=tile(f'<path d="M20 18v36l24-18z" fill="{G}"/><g fill="{OR}"><rect x="48" y="20" width="5" height="32" rx="2"/><rect x="58" y="20" width="5" height="32" rx="2"/></g>'.replace('x="48"','x="49"').replace('x="58"','x="58"'),k=1.15)
+out["media-key"]=tile(f'<circle cx="36" cy="35" r="26" fill="#0c0f11" stroke="{G}" stroke-width="3"/><path d="M22 24.5v21a2 2 0 0 0 3 1.7l15-10.5a2 2 0 0 0 0-3.4L25 22.8a2 2 0 0 0-3 1.7z" fill="{G}"/><g fill="{OR}"><rect x="43.5" y="24" width="5" height="22" rx="2"/><rect x="52" y="24" width="5" height="22" rx="2"/></g>',G,k=0.86)
 
 # Plain variants without the logo: the plugin draws a program's own icon there.
 def plain(make):
