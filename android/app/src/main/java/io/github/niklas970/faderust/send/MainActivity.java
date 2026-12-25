@@ -6,7 +6,9 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.media.projection.MediaProjectionManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -15,6 +17,7 @@ import android.text.InputType;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
@@ -32,6 +35,9 @@ public class MainActivity extends Activity {
     private static final int ASK_PERMISSIONS = 1;
     private static final int ASK_CAPTURE = 2;
     /** Faderust's colors. */
+    private static final int PANEL = Color.rgb(16, 17, 20);
+    private static final int BORDER = Color.rgb(52, 55, 60);
+    private static final int SIGNAL = Color.rgb(0x5c, 0xcf, 0x6a);
     private static final int BACKGROUND = Color.rgb(0, 0, 0);
     private static final int TEXT = Color.rgb(236, 236, 236);
     private static final int MUTED = Color.rgb(140, 144, 151);
@@ -50,12 +56,17 @@ public class MainActivity extends Activity {
     private TextView pairedWith;
     private TextView status;
     private String message = "";
+    private Button phoneSource;
+    private Button micSource;
+    private LevelView meter;
+    private Button update;
+    private String download;
 
     private final Runnable refresh = new Runnable() {
         @Override
         public void run() {
             update();
-            ui.postDelayed(this, 500);
+            ui.postDelayed(this, 80);
         }
     };
 
@@ -67,30 +78,61 @@ public class MainActivity extends Activity {
         page.setPadding(pad, pad, pad, pad);
         page.addView(text(getString(R.string.app_name), 24, ACCENT));
 
-        pairingView = column();
+        pairingView = card();
         pairingView.addView(text(getString(R.string.intro), 15, TEXT));
         address = field(getString(R.string.address), InputType.TYPE_CLASS_TEXT);
         pairingView.addView(address);
-        pairingView.addView(button(getString(R.string.search), v -> search()));
+        pairingView.addView(button(getString(R.string.search), false, v -> search()));
         computers = new RadioGroup(this);
         pairingView.addView(computers);
         code = field(getString(R.string.code), InputType.TYPE_CLASS_NUMBER);
         pairingView.addView(code);
-        pairingView.addView(button(getString(R.string.pair), v -> pair()));
+        pairingView.addView(button(getString(R.string.pair), true, v -> pair()));
         page.addView(pairingView);
 
         sendingView = column();
+        LinearLayout send = card();
         pairedWith = text("", 17, TEXT);
-        sendingView.addView(pairedWith);
-        startStop = button("", v -> startOrStop());
-        sendingView.addView(startStop);
-        sendingView.addView(button(getString(R.string.toggle), v -> toggle()));
-        sendingView.addView(button(getString(R.string.forget), v -> forget()));
+        send.addView(pairedWith);
+        LinearLayout sources = new LinearLayout(this);
+        sources.setLayoutParams(spaced());
+        phoneSource = button(getString(R.string.source_phone), false, v -> choose(false));
+        micSource = button(getString(R.string.source_mic), false, v -> choose(true));
+        for (Button source : new Button[] {phoneSource, micSource}) {
+            source.setLayoutParams(new LinearLayout.LayoutParams(0, dp(48), 1));
+            sources.addView(source);
+        }
+        send.addView(sources);
+        meter = new LevelView(this, BORDER, SIGNAL);
+        LinearLayout.LayoutParams thin = spaced();
+        thin.height = dp(8);
+        meter.setLayoutParams(thin);
+        send.addView(meter);
+        startStop = button("", true, v -> startOrStop());
+        send.addView(startStop);
+        send.addView(button(getString(R.string.toggle), false, v -> toggle()));
+        sendingView.addView(send);
+
+        LinearLayout settings = card();
+        CheckBox auto = new CheckBox(this);
+        auto.setText(R.string.auto);
+        auto.setTextColor(TEXT);
+        auto.setButtonTintList(ColorStateList.valueOf(ACCENT));
+        auto.setChecked(Settings.auto(this));
+        auto.setOnCheckedChangeListener((box, on) -> Settings.setAuto(this, on));
+        settings.addView(auto);
+        settings.addView(text(getString(R.string.auto_note), 13, MUTED));
+        settings.addView(button(getString(R.string.forget), false, v -> forget()));
+        sendingView.addView(settings);
         sendingView.addView(text(getString(R.string.note), 13, MUTED));
         page.addView(sendingView);
 
         status = text("", 14, MUTED);
         page.addView(status);
+        update = button("", true, v -> startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(download))));
+        update.setVisibility(View.GONE);
+        page.addView(update);
+        lookForUpdate();
 
         ScrollView scroll = new ScrollView(this);
         scroll.setBackgroundColor(BACKGROUND);
@@ -98,6 +140,28 @@ public class MainActivity extends Activity {
         scroll.setFitsSystemWindows(true);
         scroll.addView(page);
         setContentView(scroll);
+        boolean started = getClass() == StartActivity.class || Settings.auto(this);
+        if (saved == null && started && Pairing.load(this) != null && !CaptureService.running) {
+            startOrStop();
+        }
+    }
+
+    private void choose(boolean microphone) {
+        Settings.setMicrophone(this, microphone);
+        update();
+    }
+
+    private void lookForUpdate() {
+        network.execute(() -> {
+            Update found = Update.find(this);
+            if (found != null) {
+                ui.post(() -> {
+                    download = found.url;
+                    update.setText(getString(R.string.update, found.version));
+                    update.setVisibility(View.VISIBLE);
+                });
+            }
+        });
     }
 
     @Override
@@ -125,6 +189,15 @@ public class MainActivity extends Activity {
         if (pairing != null) {
             pairedWith.setText(getString(R.string.paired_with, pairing.computer));
             startStop.setText(CaptureService.running ? R.string.stop : R.string.start);
+            boolean microphone = Settings.microphone(this);
+            look(phoneSource, !microphone);
+            look(micSource, microphone);
+            // The source is chosen before the start.
+            phoneSource.setEnabled(!CaptureService.running);
+            micSource.setEnabled(!CaptureService.running);
+            phoneSource.setAlpha(CaptureService.running && microphone ? 0.4f : 1);
+            micSource.setAlpha(CaptureService.running && !microphone ? 0.4f : 1);
+            meter.show(CaptureService.level);
         }
         String line = message;
         if (CaptureService.error != null) {
@@ -217,10 +290,15 @@ public class MainActivity extends Activity {
             requestPermissions(wanted, ASK_PERMISSIONS);
             return;
         }
-        askToCapture();
+        record();
     }
 
-    private void askToCapture() {
+    private void record() {
+        if (Settings.microphone(this)) {
+            startForegroundService(new Intent(this, CaptureService.class)
+                    .putExtra(CaptureService.MICROPHONE, true));
+            return;
+        }
         MediaProjectionManager manager = getSystemService(MediaProjectionManager.class);
         startActivityForResult(manager.createScreenCaptureIntent(), ASK_CAPTURE);
     }
@@ -231,7 +309,7 @@ public class MainActivity extends Activity {
             return;
         }
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            askToCapture();
+            record();
         } else {
             say(getString(R.string.need_audio));
         }
@@ -305,14 +383,42 @@ public class MainActivity extends Activity {
         return field;
     }
 
-    private Button button(String label, View.OnClickListener onClick) {
+    private Button button(String label, boolean primary, View.OnClickListener onClick) {
         Button button = new Button(this);
         button.setText(label);
         button.setAllCaps(false);
-        button.setTextColor(BACKGROUND);
-        button.setBackgroundTintList(ColorStateList.valueOf(ACCENT));
+        button.setStateListAnimator(null);
         button.setOnClickListener(onClick);
-        button.setLayoutParams(spaced());
+        LinearLayout.LayoutParams params = spaced();
+        params.height = dp(48);
+        button.setLayoutParams(params);
+        look(button, primary);
         return button;
+    }
+
+    /** Filled orange for the main action, a thin outline for the others. */
+    private void look(Button button, boolean filled) {
+        if (Boolean.valueOf(filled).equals(button.getTag())) {
+            return;
+        }
+        button.setTag(filled);
+        button.setBackground(box(filled ? ACCENT : PANEL, filled ? ACCENT : BORDER));
+        button.setTextColor(filled ? BACKGROUND : TEXT);
+    }
+
+    private GradientDrawable box(int fill, int line) {
+        GradientDrawable box = new GradientDrawable();
+        box.setColor(fill);
+        box.setStroke(dp(1), line);
+        box.setCornerRadius(dp(10));
+        return box;
+    }
+
+    private LinearLayout card() {
+        LinearLayout card = column();
+        card.setBackground(box(PANEL, BORDER));
+        card.setPadding(dp(16), dp(2), dp(16), dp(16));
+        card.setLayoutParams(spaced());
+        return card;
     }
 }

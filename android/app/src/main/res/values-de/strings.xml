@@ -19,4 +19,9 @@
     <string name="failed">Fehler: %1$s</string>
     <string name="note">Manche Apps (z. B. einige Streamingdienste und Anrufe) lassen ihren Ton nicht aufnehmen; sie bleiben stumm.</string>
     <string name="channel">Senden</string>
+    <string name="source_phone">Handy-Ton</string>
+    <string name="source_mic">Mikrofon</string>
+    <string name="auto">Beim Öffnen sofort senden</string>
+    <string name="auto_note">Beim Handy-Ton fragt Android jedes Mal nach der Aufnahme-Erlaubnis.</string>
+    <string name="update">Version %1$s ist da: laden</string>
 </resources>

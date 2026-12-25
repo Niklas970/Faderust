@@ -44,11 +44,19 @@ jobs:
         with:
           gradle-version: "8.14.3"
       # The runner image brings the Android SDK and NDK.
+      # With the key the APK updates the installed app. Pull request runs do
+      # not get it.
       - name: Build the APK
+        env:
+          KEYSTORE: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
         run: |
           export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          if [ -n "$KEYSTORE" ]; then
+            printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/faderust.jks"
+            export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/faderust.jks"
+          fi
           android/build.sh
-          cp android/app/build/outputs/apk/debug/app-debug.apk faderust-send-android.apk
       - uses: actions/upload-artifact@v7
         with:
           # The APK itself, not zipped: a phone installs the download directly.

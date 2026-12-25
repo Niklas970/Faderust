@@ -15,4 +15,11 @@ mkdir -p "$libs"
 cp "${CARGO_TARGET_DIR:-target}/aarch64-linux-android/release/libfaderust_android.so" "$libs/"
 # The app carries the version of the whole project.
 version=$(grep -m1 '^version' Cargo.toml | sed -E 's/.*"(.*)".*/\1/')
-gradle -p android assembleDebug -PappVersion="$version"
+if [ -n "${ANDROID_KEYSTORE_FILE:-}" ]; then
+    kind=release
+    gradle -p android assembleRelease -PappVersion="$version"
+else
+    kind=debug
+    gradle -p android assembleDebug -PappVersion="$version"
+fi
+cp "android/app/build/outputs/apk/$kind/app-$kind.apk" faderust-send-android.apk

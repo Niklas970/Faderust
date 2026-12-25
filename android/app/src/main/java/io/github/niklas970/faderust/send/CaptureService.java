@@ -1,5 +1,6 @@
 package io.github.niklas970.faderust.send;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -13,8 +14,10 @@ import android.media.AudioFormat;
 import android.media.AudioManager;
 import android.media.AudioPlaybackCaptureConfiguration;
 import android.media.AudioRecord;
+import android.media.MediaRecorder;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
+import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -26,6 +29,8 @@ public class CaptureService extends Service {
     static final String STOP = "stop";
     static final String RESULT_CODE = "code";
     static final String RESULT_DATA = "data";
+    /** True: send the microphone instead of what the phone plays. */
+    static final String MICROPHONE = "microphone";
     private static final String CHANNEL = "sending";
     private static final int RATE = 48_000;
     /** 10 ms of stereo. */
@@ -34,7 +39,10 @@ public class CaptureService extends Service {
     /** For the window: whether sound is being sent, and the last error. */
     static volatile boolean running;
     static volatile String error;
+    /** The loudest sample of the last 10 ms, 0..32768. */
+    static volatile int level;
 
+    private boolean microphone;
     private volatile boolean wanted;
     private Thread thread;
     private MediaProjection projection;
@@ -53,19 +61,39 @@ public class CaptureService extends Service {
         if (thread != null) {
             return START_NOT_STICKY;
         }
+        microphone = intent.getBooleanExtra(MICROPHONE, false);
         // Android wants the notification up before the projection is taken.
-        startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+        if (!microphone) {
+            startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+        } else if (Build.VERSION.SDK_INT >= 30) {
+            startForeground(1, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+        } else {
+            startForeground(1, notification());
+        }
         Pairing pairing = Pairing.load(this);
-        Intent data = intent.getParcelableExtra(RESULT_DATA);
-        if (pairing == null || data == null) {
+        if (pairing == null || (!microphone && !project(intent))) {
             stopSelf();
             return START_NOT_STICKY;
+        }
+        error = null;
+        wanted = true;
+        running = true;
+        thread = new Thread(() -> send(pairing), "faderust-send");
+        thread.start();
+        SendTileService.refresh(this);
+        return START_NOT_STICKY;
+    }
+
+    /** Takes the permission to record what plays. */
+    private boolean project(Intent intent) {
+        Intent data = intent.getParcelableExtra(RESULT_DATA);
+        if (data == null) {
+            return false;
         }
         MediaProjectionManager manager = getSystemService(MediaProjectionManager.class);
         projection = manager.getMediaProjection(intent.getIntExtra(RESULT_CODE, Activity.RESULT_CANCELED), data);
         if (projection == null) {
-            stopSelf();
-            return START_NOT_STICKY;
+            return false;
         }
         projection.registerCallback(new MediaProjection.Callback() {
             @Override
@@ -73,12 +101,7 @@ public class CaptureService extends Service {
                 stopSelf();
             }
         }, new Handler(Looper.getMainLooper()));
-        error = null;
-        wanted = true;
-        running = true;
-        thread = new Thread(() -> send(pairing), "faderust-send");
-        thread.start();
-        return START_NOT_STICKY;
+        return true;
     }
 
     private void send(Pairing pairing) {
@@ -89,14 +112,26 @@ public class CaptureService extends Service {
         try {
             awake.acquire();
             link = Native.open(pairing.address(), pairing.token, pairing.key);
-            record = recorder();
+            record = microphone ? microphone() : recorder();
             record.startRecording();
-            short[] samples = new short[STEP];
+            // The microphone is mono; Faderust always gets two channels.
+            short[] read = new short[microphone ? STEP / 2 : STEP];
+            short[] stereo = new short[STEP];
             while (wanted) {
-                int n = record.read(samples, 0, STEP);
+                int n = record.read(read, 0, read.length);
                 if (n < 0) {
                     throw new IllegalStateException("AudioRecord " + n);
                 }
+                short[] samples = read;
+                if (microphone) {
+                    for (int i = 0; i < n; i++) {
+                        stereo[2 * i] = read[i];
+                        stereo[2 * i + 1] = read[i];
+                    }
+                    samples = stereo;
+                    n *= 2;
+                }
+                level = peak(samples, n);
                 media(Native.push(link, samples, n));
             }
         } catch (Exception e) {
@@ -112,8 +147,27 @@ public class CaptureService extends Service {
                 awake.release();
             }
             running = false;
+            level = 0;
+            SendTileService.refresh(this);
             stopSelf();
         }
+    }
+
+    private static int peak(short[] samples, int n) {
+        int peak = 0;
+        for (int i = 0; i < n; i++) {
+            peak = Math.max(peak, Math.abs(samples[i]));
+        }
+        return peak;
+    }
+
+    /** The phone's microphone; the permission was asked for by the window. */
+    @SuppressLint("MissingPermission")
+    private AudioRecord microphone() {
+        int smallest = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT);
+        return new AudioRecord(MediaRecorder.AudioSource.MIC, RATE, AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT, Math.max(smallest * 2, STEP * 4));
     }
 
     private AudioRecord recorder() {
@@ -159,7 +213,7 @@ public class CaptureService extends Service {
         Pairing pairing = Pairing.load(this);
         String text = getString(R.string.sending, pairing == null ? "?" : pairing.computer);
         return new Notification.Builder(this, CHANNEL)
-                .setSmallIcon(android.R.drawable.ic_lock_silent_mode_off)
+                .setSmallIcon(R.drawable.tile)
                 .setContentTitle(text)
                 .setContentIntent(open)
                 .setOngoing(true)

@@ -20,4 +20,9 @@
     <string name="failed">Error: %1$s</string>
     <string name="note">Some apps (e.g. some streaming services and calls) do not let their sound be recorded; they stay silent.</string>
     <string name="channel">Sending</string>
+    <string name="source_phone">Phone sound</string>
+    <string name="source_mic">Microphone</string>
+    <string name="auto">Start sending when the app opens</string>
+    <string name="auto_note">For phone sound Android asks for the recording permission every time.</string>
+    <string name="update">Version %1$s is there: download</string>
 </resources>

@@ -15,6 +15,25 @@ android {
         versionCode versionName.tokenize('.').inject(0) { sum, part -> sum * 1000 + part.toInteger() }
     }
 
+    // A key of its own lets an update install over the old app. Without it
+    // the build is a debug build with a key that changes every time.
+    def keystore = System.getenv('ANDROID_KEYSTORE_FILE')
+    if (keystore) {
+        signingConfigs {
+            release {
+                storeFile file(keystore)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias 'faderust'
+                keyPassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            }
+        }
+        buildTypes {
+            release {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
