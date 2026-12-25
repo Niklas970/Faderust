@@ -5198,7 +5198,7 @@ impl App {
                         .size(12)
                         .font(BOLD)
                         .color(text_color()),
-                    text(if s.program { "Programm" } else { "Gerät" })
+                    text(i18n::tr(if s.program { "Programm" } else { "Gerät" }))
                         .size(11)
                         .color(muted_color()),
                 ]

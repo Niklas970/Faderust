@@ -492,6 +492,8 @@ const TABLE: &[(&str, &str)] = &[
     ("Gelb", "Yellow"),
     ("Weiß", "White"),
     ("Systemsprache", "System language"),
+    ("Programm", "Program"),
+    ("Gerät", "Device"),
     ("Deutsch", "German"),
     ("Englisch", "English"),
 ];
