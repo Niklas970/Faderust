@@ -54,9 +54,9 @@ out["select-key"]=pick(False,False,1.2); out["select-on"]=pick(False,True,1.2)
 out["select-master"]=pick(True,False,1.2); out["select-master-on"]=pick(True,True,1.2)
 out["select-clear"]=tile(f'<g fill="none" stroke="{GREY}" stroke-width="4" stroke-linecap="round"><circle cx="36" cy="26" r="16" stroke-dasharray="4 5" stroke-width="3"/><line x1="29" y1="19" x2="43" y2="33"/><line x1="43" y1="19" x2="29" y2="33"/></g>',k=1.25)
 def step(sign,c):
-    bars=''.join(f'<line x1="{x}" y1="10" x2="{x}" y2="46" stroke="#232a30" stroke-width="3.4" stroke-linecap="round"/>' for x in (14,58))
-    h=f'<line x1="26" y1="28" x2="46" y2="28" stroke="{c}" stroke-width="6" stroke-linecap="round"/>'
-    if sign>0: h+=f'<line x1="36" y1="18" x2="36" y2="38" stroke="{c}" stroke-width="6" stroke-linecap="round"/>'
+    bars=''.join(f'<line x1="{x}" y1="15" x2="{x}" y2="51" stroke="#232a30" stroke-width="3.4" stroke-linecap="round"/>' for x in (14,58))
+    h=f'<line x1="26" y1="33" x2="46" y2="33" stroke="{c}" stroke-width="6" stroke-linecap="round"/>'
+    if sign>0: h+=f'<line x1="36" y1="23" x2="36" y2="43" stroke="{c}" stroke-width="6" stroke-linecap="round"/>'
     return tile(bars+h,k=1.2)
 out["group-up"]=step(1,G); out["group-down"]=step(-1,OR)
 out["level-key"]=tile(f'<path d="M16 42a22 22 0 1 1 40 0" fill="none" stroke="#2c333a" stroke-width="5" stroke-linecap="round"/><path d="M16 42a22 22 0 0 1 24-24" fill="none" stroke="{G}" stroke-width="5" stroke-linecap="round"/><line x1="36" y1="36" x2="44" y2="22" stroke="url(#cap)" stroke-width="4.5" stroke-linecap="round"/><circle cx="36" cy="36" r="4" fill="#ffc49f"/>',k=1.2)
