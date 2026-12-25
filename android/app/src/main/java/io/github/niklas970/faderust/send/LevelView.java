@@ -21,8 +21,11 @@ final class LevelView extends View {
     void show(int peak) {
         float db = peak > 0 ? (float) (20 * Math.log10(peak / 32768.0)) : -60;
         float level = Math.max(0, Math.min(1, (db + 60) / 60));
-        shown = Math.max(level, shown - 0.04f);
-        invalidate();
+        float next = Math.max(level, shown - 0.04f);
+        if (next != shown) {
+            shown = next;
+            invalidate();
+        }
     }
 
     @Override

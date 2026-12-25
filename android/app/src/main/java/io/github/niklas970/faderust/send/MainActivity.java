@@ -187,8 +187,8 @@ public class MainActivity extends Activity {
         pairingView.setVisibility(pairing == null ? View.VISIBLE : View.GONE);
         sendingView.setVisibility(pairing == null ? View.GONE : View.VISIBLE);
         if (pairing != null) {
-            pairedWith.setText(getString(R.string.paired_with, pairing.computer));
-            startStop.setText(CaptureService.running ? R.string.stop : R.string.start);
+            set(pairedWith, getString(R.string.paired_with, pairing.computer));
+            set(startStop, getString(CaptureService.running ? R.string.stop : R.string.start));
             boolean microphone = Settings.microphone(this);
             look(phoneSource, !microphone);
             look(micSource, microphone);
@@ -207,7 +207,14 @@ public class MainActivity extends Activity {
                     ? getString(R.string.sending, pairing.computer)
                     : getString(R.string.stopped);
         }
-        status.setText(line);
+        set(status, line);
+    }
+
+    /** The window redraws many times a second; unchanged text is left alone. */
+    private static void set(TextView view, String text) {
+        if (!text.contentEquals(view.getText())) {
+            view.setText(text);
+        }
     }
 
     private void say(String text) {
