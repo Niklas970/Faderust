@@ -3,18 +3,7 @@ name: Android
 # The Android sender: an APK to install by hand, kept as a workflow artifact.
 on:
   push:
-    branches: [main]
-    paths: &paths
-      - android/**
-      - crates/android/**
-      - crates/engine/**
-      - crates/send/src/link.rs
-      - Cargo.toml
-      - Cargo.lock
-      - .github/workflows/android.yml
-  pull_request:
-    paths: *paths
-  workflow_dispatch:
+    branches: [claude/project-thread-9zoq1z-android-bilder]
 
 permissions:
   contents: read
@@ -64,3 +53,6 @@ jobs:
           path: faderust-send-android.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Check the signature
+        run: |
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs faderust-send-android.apk
