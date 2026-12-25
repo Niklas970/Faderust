@@ -43,10 +43,10 @@ out["device-active"]=tile(hp(G)+f'<rect x="22" y="58" width="28" height="3" rx="
 GREY="#8a959f"
 def pick(master,on,k=1.0):
     c=G if on else GREY
-    frame=f'<rect x="19" y="9" width="40" height="38" rx="7" fill="none" stroke="{"#3a434c" if not on else G}" stroke-width="2"/>' if master else ""
+    frame=f'<rect x="19" y="9" width="40" height="38" rx="7" fill="none" stroke="#3a434c" stroke-width="2"/>' if master and not on else ""
     b=frame+fader(36,12,44,(24,c if on else "#3a434c"),"url(#cap)" if on else "#7a858f",cw=20 if master else 18,ch=10,w=4)
     if not master: b+=f'<circle cx="56" cy="14" r="4" fill="{G if on else "none"}" stroke="{c}" stroke-width="2"/>'
-    if on: b+=f'<rect x="22" y="58" width="28" height="3" rx="1.5" fill="{G}"/>'
+    if on: b+=f'<rect x="26" y="60" width="20" height="3" rx="1.5" fill="{G}"/>'
     return tile(b,G if on else None,G if on else None,k=k)
 out["select-key"]=pick(False,False,1.2); out["select-on"]=pick(False,True,1.2)
 out["select-master"]=pick(True,False,1.2); out["select-master-on"]=pick(True,True,1.2)
