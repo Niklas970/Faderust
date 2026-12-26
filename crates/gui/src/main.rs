@@ -36,6 +36,7 @@ use std::time::{Duration, Instant};
 use faderust_core::audio::{Command, Notice, UiState};
 use faderust_core::config::{Config as CoreConfig, InputEntry};
 use faderust_core::config::{Duck, Fx as CoreFx, Gain};
+use faderust_core::record;
 use faderust_core::selftest::Check;
 use faderust_core::update::Update;
 use faderust_core::{cable, AppState, Apps, Devices, Host, StreamDeckStatus, WindowsAudio};
@@ -369,6 +370,10 @@ pub struct App {
     pub devices_tab: u8,
     #[cfg(windows)]
     hotkeys: Option<hotkeys::Hotkeys>,
+    /// The output chosen for recording, and the running recording with the
+    /// label its output had.
+    record_output: usize,
+    recording: Option<(record::Recorder, String)>,
     /// An entry asked for on the desk, added when the devices are listed.
     pending_add: Option<bool>,
     /// Name typed for a new design profile.
@@ -546,6 +551,10 @@ pub enum Edit {
     CopyChecks,
     HotkeyInput(String),
     Hotkey(hotkeys::Role, String),
+    RecordOutput(usize),
+    RecordStart,
+    RecordStop,
+    ReportProblem,
     InstallDeck,
     Mode(&'static str),
     OutputEdge(bool),
@@ -731,6 +740,8 @@ pub enum Loaded {
     Log(String),
     /// The whole log file, on its way to the clipboard.
     LogAll(String),
+    /// The problem report, on its way to the clipboard.
+    Report(String),
     Selftest(Result<Vec<Check>, String>),
     Deck(StreamDeckStatus),
     /// A sound decoded for the soundboard: plays at once.
@@ -1474,6 +1485,34 @@ impl App {
         }
     }
 
+    /// Finishes the file and says where it is.
+    fn stop_recording(&mut self) {
+        if let Some((recorder, _)) = self.recording.take() {
+            let path = recorder.path().display().to_string();
+            drop(recorder);
+            self.say(
+                "info",
+                format!("{} {path}", i18n::tr("Aufnahme gespeichert:")),
+            );
+        }
+    }
+
+    /// Ends a recording whose output is gone or whose file cannot grow.
+    fn check_recording(&mut self) {
+        let Some((recorder, label)) = &self.recording else {
+            return;
+        };
+        let same = self
+            .config()
+            .outputs
+            .iter()
+            .enumerate()
+            .any(|(o, out)| record::records(o) && &out.label == label);
+        if !recorder.running() || !same {
+            self.stop_recording();
+        }
+    }
+
     fn load_log(&self) -> Task<Message> {
         blocking(
             || faderust_core::log::tail(150),
@@ -1715,6 +1754,17 @@ impl App {
                 self.jobs.push(iced::clipboard::write(t));
                 self.say("info", "Ganzes Protokoll kopiert".into());
             }
+            Loaded::Report(t) => {
+                self.jobs.push(iced::clipboard::write(t));
+                let opened = faderust_core::open_issue_page();
+                self.say(
+                    "info",
+                    match opened {
+                        Ok(()) => "Bericht kopiert. Auf der Seite mit Strg+V einfügen.".into(),
+                        Err(url) => format!("{} {url}", i18n::tr("Bericht kopiert. Seite:")),
+                    },
+                );
+            }
             Loaded::Selftest(Ok(c)) => self.checks = Some(c),
             Loaded::Selftest(Err(e)) => self.dialog_error = e,
             Loaded::Deck(d) => self.deck = Some(d),
@@ -1896,6 +1946,8 @@ impl App {
             tray: tray_icon(),
             #[cfg(windows)]
             hotkeys: None,
+            record_output: 0,
+            recording: None,
             update: None,
             updating: false,
             prefetching: false,
@@ -2609,6 +2661,7 @@ impl App {
                 }
             }
             Message::Quit => {
+                self.stop_recording();
                 self.remember_window();
                 // A recording still in its first seconds would otherwise look
                 // like a crash at the next start and be skipped.
@@ -2672,6 +2725,7 @@ impl App {
                 }
             }
             Message::Frame(now) => {
+                self.check_recording();
                 // A sender was paired or removed: keep the list.
                 let net = faderust_core::net::pair::version();
                 if net != self.net_ver {
@@ -3313,6 +3367,37 @@ impl App {
                 shell::save_prefs(&self.dir, &self.prefs);
                 self.bind_hotkeys();
             }
+            Edit::RecordOutput(o) => self.record_output = o,
+            Edit::RecordStart => {
+                let config = self.config();
+                let o = self
+                    .record_output
+                    .min(config.outputs.len().saturating_sub(1));
+                let Some(out) = config.outputs.get(o) else {
+                    return;
+                };
+                let path = recording_path(&out.label);
+                match record::Recorder::start(o, &path) {
+                    Ok(r) => self.recording = Some((r, out.label.clone())),
+                    Err(e) => self.say("error", e),
+                }
+            }
+            Edit::RecordStop => self.stop_recording(),
+            Edit::ReportProblem => {
+                let core = Arc::clone(&self.core);
+                self.jobs.push(blocking(
+                    move || {
+                        let home = std::env::var("USERPROFILE").or_else(|_| std::env::var("HOME"));
+                        faderust_core::problem_report(
+                            faderust_core::update::own_version(),
+                            faderust_core::run_selftest(&core, bundled_plugin_version()),
+                            &faderust_core::log::tail(200),
+                            home.ok().as_deref(),
+                        )
+                    },
+                    |t| Message::Loaded(Loaded::Report(t)),
+                ));
+            }
             Edit::CopyChecks => {
                 if let Some(c) = &self.checks {
                     let text = c
@@ -3901,6 +3986,26 @@ impl App {
             .align_y(Vertical::Center)
             .into(),
             None => brand.into(),
+        };
+        // A running recording stays in sight; a click ends it.
+        let brand: Element<'_, Message> = if self.recording.is_some() {
+            row![
+                brand,
+                button(
+                    text("● Aufnahme stoppen")
+                        .size(12)
+                        .font(BOLD)
+                        .color(danger())
+                )
+                .padding([4, 10])
+                .on_press(Message::Edit(Edit::RecordStop))
+                .style(key(Look::Secondary)),
+            ]
+            .spacing(10)
+            .align_y(Vertical::Center)
+            .into()
+        } else {
+            brand
         };
         if self.mini && !dialog {
             let slim = container(
@@ -5232,7 +5337,7 @@ impl App {
                         .size(12)
                         .font(BOLD)
                         .color(text_color()),
-                    text(if s.program { "Programm" } else { "Gerät" })
+                    text(i18n::tr(if s.program { "Programm" } else { "Gerät" }))
                         .size(11)
                         .color(muted_color()),
                 ]
@@ -5698,6 +5803,27 @@ impl App {
             }),
         ])
     }
+}
+
+/// `Music\Faderust\Faderust <output> <date and time>.wav` in the user's folder.
+fn recording_path(output: &str) -> PathBuf {
+    let home = std::env::var_os("USERPROFILE")
+        .or_else(|| std::env::var_os("HOME"))
+        .map_or_else(std::env::temp_dir, PathBuf::from);
+    let name: String = output
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || " -_".contains(c) {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    home.join("Music").join("Faderust").join(format!(
+        "Faderust {name} {}.wav",
+        record::now_for_file_name()
+    ))
 }
 
 fn mute_style(on: bool) -> impl Fn(&Theme, button::Status) -> button::Style {

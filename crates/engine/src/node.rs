@@ -242,6 +242,8 @@ pub struct OutputNode {
     matrix: Arc<MixMatrix>,
     meter: Arc<PeakMeter>,
     mix: Vec<f32>,
+    /// For recording; 0 until the engine sets it.
+    pub(crate) rate: u32,
     queues: Queues<OutputCommand>,
 }
 
@@ -261,6 +263,7 @@ impl OutputNode {
                 matrix,
                 meter,
                 mix: vec![0.0; MAX_BLOCK_FRAMES * BUS_CHANNELS],
+                rate: 0,
                 queues,
             },
             handle,
@@ -297,6 +300,7 @@ impl OutputNode {
                 }
             }
             self.meter.update(mix);
+            crate::record::push(self.index, self.rate, mix);
             for (dst, src) in out
                 .chunks_exact_mut(channels)
                 .zip(mix.chunks_exact(BUS_CHANNELS))
