@@ -1,6 +1,7 @@
 //! The dialogs, laid out like the web UI's: panel, 18 px title, small
 //! uppercase section headings, grey hints, buttons in the footer.
 
+use crate::hotkeys;
 use crate::i18n::{text, tr};
 use crate::style::{check, input as text_input, look_text, pick as pick_list, scroll, Look};
 use iced::alignment::{Horizontal, Vertical};
@@ -2433,6 +2434,59 @@ fn settings(app: &App) -> Element<'_, Message> {
         ]
         .spacing(8),
     );
+    let config = app.config();
+    let mic_choices: Vec<Choice> = config
+        .inputs
+        .iter()
+        .map(|i| Choice {
+            id: i.device.clone(),
+            label: i.label.clone(),
+        })
+        .collect();
+    let input = mic_choices
+        .iter()
+        .find(|c| c.id == app.prefs.hotkey_input)
+        .or(mic_choices.first())
+        .cloned();
+    let keys: Vec<Choice> = hotkeys::KEYS
+        .iter()
+        .map(|(id, name)| Choice {
+            id: id.to_string(),
+            label: tr(name).to_string(),
+        })
+        .collect();
+    let line = |label: &'static str, picker: Element<'static, Message>| {
+        row![text(label).size(13).width(140), picker]
+            .spacing(8)
+            .align_y(Vertical::Center)
+    };
+    let key_line = |label: &'static str, role: hotkeys::Role, now: &str| {
+        let current = keys.iter().find(|c| c.id == now).cloned();
+        line(
+            label,
+            pick_list(keys.clone(), current.or(keys.first().cloned()), move |c| {
+                edit(Edit::Hotkey(role, c.id))
+            })
+            .width(Length::Fill)
+            .into(),
+        )
+    };
+    let keys_card = card(
+        "Tastenkürzel",
+        column![
+            hint("Gelten auch, wenn ein Spiel im Vordergrund ist. Push-to-Talk: Der Eingang ist nur an, solange du die Taste hältst."),
+            line(
+                "Eingang",
+                pick_list(mic_choices.clone(), input, |c| edit(Edit::HotkeyInput(c.id)))
+                    .width(Length::Fill)
+                    .into(),
+            ),
+            key_line("Stumm ein/aus", hotkeys::Role::Mute, &app.prefs.hotkey_mute),
+            key_line("Push-to-Talk", hotkeys::Role::Talk, &app.prefs.hotkey_talk),
+            key_line("Nächstes Preset", hotkeys::Role::Preset, &app.prefs.hotkey_preset),
+        ]
+        .spacing(8),
+    );
     let help_card = card(
         "Hilfe",
         column![
@@ -2544,7 +2598,7 @@ fn settings(app: &App) -> Element<'_, Message> {
         .align_y(Vertical::Top)
         .into(),
         2 => row![
-            cards(1, vec![start_card, hide_card, help_card]),
+            cards(1, vec![start_card, keys_card, hide_card, help_card]),
             cards(1, vec![test_card, debug_card]),
         ]
         .spacing(12)

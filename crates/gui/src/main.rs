@@ -15,6 +15,7 @@ mod cpu;
 mod dialogs;
 mod fader;
 mod files;
+mod hotkeys;
 mod i18n;
 mod icons;
 mod media;
@@ -367,6 +368,8 @@ pub struct App {
     pub all_designs: bool,
     /// Tab shown in the devices dialog: 0 devices, 1 connections, 2 advanced.
     pub devices_tab: u8,
+    #[cfg(windows)]
+    hotkeys: Option<hotkeys::Hotkeys>,
     /// The output chosen for recording, and the running recording with the
     /// label its output had.
     record_output: usize,
@@ -546,6 +549,8 @@ pub enum Edit {
     CopyLog,
     CopyLogAll,
     CopyChecks,
+    HotkeyInput(String),
+    Hotkey(hotkeys::Role, String),
     RecordOutput(usize),
     RecordStart,
     RecordStop,
@@ -1452,6 +1457,35 @@ impl App {
         )
     }
 
+    /// Registers the chosen keyboard shortcuts with Windows.
+    fn bind_hotkeys(&mut self) {
+        #[cfg(windows)]
+        {
+            use hotkeys::Role;
+            let p = &self.prefs;
+            let keys = [
+                (Role::Mute, p.hotkey_mute.as_str()),
+                (Role::Talk, p.hotkey_talk.as_str()),
+                (Role::Preset, p.hotkey_preset.as_str()),
+            ];
+            let used = keys.iter().any(|(_, k)| !k.is_empty());
+            if self.hotkeys.is_none() && used {
+                self.hotkeys = hotkeys::Hotkeys::new(Arc::clone(&self.core));
+            }
+            let taken = match &mut self.hotkeys {
+                Some(h) => h.bind(&p.hotkey_input, &keys),
+                None => return,
+            };
+            if !taken.is_empty() {
+                let taken = taken.join(", ").replace("control+alt+", "Ctrl+Alt+");
+                self.say(
+                    "error",
+                    format!("{} {taken}", i18n::tr("Tastenkürzel schon belegt:")),
+                );
+            }
+        }
+    }
+
     /// Finishes the file and says where it is.
     fn stop_recording(&mut self) {
         if let Some((recorder, _)) = self.recording.take() {
@@ -1911,6 +1945,8 @@ impl App {
             logo: image::Handle::from_bytes(LOGO),
             #[cfg(windows)]
             tray: tray_icon(),
+            #[cfg(windows)]
+            hotkeys: None,
             record_output: 0,
             recording: None,
             update: None,
@@ -1965,6 +2001,7 @@ impl App {
         };
         app.refresh_presets();
         app.refresh_sounds();
+        app.bind_hotkeys();
         faderust_core::log::write(&match app.prefs.win {
             Some(w) => format!(
                 "Fenster beim Start: gemerkt {:.0},{:.0} {:.0}x{:.0}",
@@ -3304,6 +3341,32 @@ impl App {
                 self.jobs.push(blocking(faderust_core::log::all, |t| {
                     Message::Loaded(Loaded::LogAll(t))
                 }));
+            }
+            Edit::HotkeyInput(device) => {
+                self.prefs.hotkey_input = device;
+                shell::save_prefs(&self.dir, &self.prefs);
+                self.bind_hotkeys();
+            }
+            Edit::Hotkey(role, key) => {
+                match role {
+                    hotkeys::Role::Mute => self.prefs.hotkey_mute = key,
+                    hotkeys::Role::Talk => {
+                        // Push-to-talk starts silent, as after letting go.
+                        if !key.is_empty() && key != self.prefs.hotkey_talk {
+                            let config = self.config();
+                            let device = &self.prefs.hotkey_input;
+                            let input = config.inputs.iter().position(|i| &i.device == device);
+                            let input = input.or((!config.inputs.is_empty()).then_some(0));
+                            if let Some(i) = input {
+                                self.send(Command::SetInputMuted(i, true));
+                            }
+                        }
+                        self.prefs.hotkey_talk = key;
+                    }
+                    hotkeys::Role::Preset => self.prefs.hotkey_preset = key,
+                }
+                shell::save_prefs(&self.dir, &self.prefs);
+                self.bind_hotkeys();
             }
             Edit::RecordOutput(o) => self.record_output = o,
             Edit::RecordStart => {
