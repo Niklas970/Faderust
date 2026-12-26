@@ -638,6 +638,20 @@ pub fn open_log_folder() -> Result<(), String> {
     }
 }
 
+/// Shows the folder for recordings, creating it if nothing was recorded yet.
+pub fn open_recordings_folder(dir: &Path) -> Result<(), String> {
+    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    if cfg!(windows) {
+        std::process::Command::new("explorer")
+            .arg(dir)
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    } else {
+        Err(dir.display().to_string())
+    }
+}
+
 /// Opens the page for a new problem report in the browser.
 pub fn open_issue_page() -> Result<(), String> {
     const URL: &str = "https://github.com/Niklas970/faderust/issues/new/choose";
