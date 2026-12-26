@@ -47,7 +47,7 @@ Discord leise im Stream, aber laut im Headset? Jeder Ausgang bekommt seine eigen
 - **Aufgeräumt.** Ausgänge lassen sich mit dem × ausblenden und kommen von selbst zurück, sobald wieder Ton auf ihnen spielt.
 - **Geräte kommen und gehen.** Bluetooth-Kopfhörer aus- und wieder einschalten, USB-Gerät abziehen: Faderust verbindet neu, ohne die anderen Geräte zu unterbrechen.
 - **Multipoint-freundlich.** Bluetooth-Ausgänge gibt Faderust bei Stille frei (nach 30 s, pro Ausgang einstellbar), damit die Kopfhörer zum Handy wechseln können. Kommt wieder Ton, öffnen sie sich von selbst.
-- **Effekte pro Eingang:** Rauschunterdrückung ([RNNoise](https://jmvalin.ca/demo/rnnoise/), gegen Tastatur und Lüfter), Low-Cut, Drei-Band-EQ und Gate. Die Rauschunterdrückung läuft bei Geräten mit 48 kHz und verzögert den Ton um 10 ms.
+- **Effekte pro Eingang:** Rauschunterdrückung ([RNNoise](https://jmvalin.ca/demo/rnnoise/), gegen Tastatur und Lüfter), Low-Cut, Drei-Band-EQ, Gate, Kompressor und Limiter. Die Rauschunterdrückung läuft bei Geräten mit 48 kHz und verzögert den Ton um 10 ms.
 - **Deutsch und Englisch.** Die Sprache folgt Windows und lässt sich unter „Einstellungen → Aussehen“ umstellen.
 - **Einstellungen speichern sich selbst.** Das Einstellungsfenster übernimmt Änderungen kurz nach der letzten Eingabe.
 - **Selbsttest.** Mit eingeschaltetem Debug-Modus (Einstellungen → System) prüft Faderust Geräte, Puffer, Rückkopplung, Fernsteuerung und Stream-Deck-Plugin und zeigt, was in Ordnung ist und was nicht. Der Bericht lässt sich für ein Issue kopieren.
