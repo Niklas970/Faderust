@@ -151,9 +151,32 @@ fn open_at(to: To, key: &[u8; 32], hex: &str, last: &mut u64, now: u64) -> Optio
     Some(cmd)
 }
 
+/// Whether a toggle pauses (`true`) or plays again. `playing` are the players
+/// playing now, `before` those that played when this computer last paused, and
+/// `resumable` says that one of the paused players still waits.
+///
+/// A player that ignores pause, or always says it plays, must not turn every
+/// toggle into another pause. A player started since then is paused as usual.
+pub fn toggle_pauses(playing: &[String], before: &[String], resumable: bool) -> bool {
+    !(playing.is_empty() || resumable && playing.iter().all(|p| before.contains(p)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_toggle_resumes_although_a_stubborn_player_still_plays() {
+        let names = |n: &[&str]| n.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let before = names(&["video", "stubborn"]);
+        assert!(toggle_pauses(&names(&["video"]), &[], false));
+        assert!(!toggle_pauses(&names(&["stubborn"]), &before, true));
+        assert!(!toggle_pauses(&[], &before, true));
+        // Something new plays: pause it.
+        assert!(toggle_pauses(&names(&["music"]), &before, true));
+        // Nothing left to resume: pause.
+        assert!(toggle_pauses(&names(&["stubborn"]), &before, false));
+    }
 
     /// A fresh key for each test: none is written down here.
     fn key() -> [u8; 32] {

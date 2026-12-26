@@ -381,6 +381,22 @@ impl App {
                     Message::Loaded(Loaded::LogAll(t))
                 }));
             }
+            Edit::RecordOutput(o) => self.record_output = o,
+            Edit::RecordStart => {
+                let config = self.config();
+                let o = self
+                    .record_output
+                    .min(config.outputs.len().saturating_sub(1));
+                let Some(out) = config.outputs.get(o) else {
+                    return;
+                };
+                let path = recording_path(&out.label);
+                match record::Recorder::start(o, &path) {
+                    Ok(r) => self.recording = Some((r, out.label.clone())),
+                    Err(e) => self.say("error", e),
+                }
+            }
+            Edit::RecordStop => self.stop_recording(),
             Edit::ReportProblem => {
                 let core = Arc::clone(&self.core);
                 self.jobs.push(blocking(

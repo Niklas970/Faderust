@@ -44,6 +44,7 @@ use std::time::{Duration, Instant};
 use faderust_core::audio::{Command, Notice, UiState};
 use faderust_core::config::{Config as CoreConfig, InputEntry};
 use faderust_core::config::{Duck, Fx as CoreFx, Gain};
+use faderust_core::record;
 use faderust_core::selftest::Check;
 use faderust_core::update::Update;
 use faderust_core::{cable, AppState, Apps, Devices, Host, StreamDeckStatus, WindowsAudio};
@@ -377,6 +378,10 @@ pub struct App {
     pub all_designs: bool,
     /// Tab shown in the devices dialog: 0 devices, 1 connections, 2 advanced.
     pub devices_tab: u8,
+    /// The output chosen for recording, and the running recording with the
+    /// label its output had.
+    record_output: usize,
+    recording: Option<(record::Recorder, String)>,
     /// An entry asked for on the desk, added when the devices are listed.
     pending_add: Option<bool>,
     /// Name typed for a new design profile.
@@ -552,6 +557,9 @@ pub enum Edit {
     CopyLog,
     CopyLogAll,
     CopyChecks,
+    RecordOutput(usize),
+    RecordStart,
+    RecordStop,
     ReportProblem,
     InstallDeck,
     Mode(&'static str),

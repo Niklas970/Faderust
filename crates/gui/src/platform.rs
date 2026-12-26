@@ -2,6 +2,27 @@
 
 use super::*;
 
+/// `Music\Faderust\Faderust <output> <date and time>.wav` in the user's folder.
+pub(crate) fn recording_path(output: &str) -> PathBuf {
+    let home = std::env::var_os("USERPROFILE")
+        .or_else(|| std::env::var_os("HOME"))
+        .map_or_else(std::env::temp_dir, PathBuf::from);
+    let name: String = output
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || " -_".contains(c) {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    home.join("Music").join("Faderust").join(format!(
+        "Faderust {name} {}.wav",
+        record::now_for_file_name()
+    ))
+}
+
 pub(crate) fn mute_style(on: bool) -> impl Fn(&Theme, button::Status) -> button::Style {
     // Follows the chosen button look and the theme: red when muted.
     style::key(if on { Look::Danger } else { Look::Secondary })

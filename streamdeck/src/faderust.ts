@@ -78,6 +78,7 @@ export type Request =
   | { type: "addMasterGain"; output: number; delta: number }
   | { type: "setMasterMuted"; output: number; muted: boolean }
   | { type: "loadPreset"; name: string }
+  | { type: "mediaToggle" }
   | { type: "setDefaultDevice"; id: string; communications: boolean };
 
 type Push =

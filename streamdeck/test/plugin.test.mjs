@@ -318,6 +318,12 @@ test("select keys pick faders for a group key that uses the selection", async ()
   assert.ok(await sd.next((m) => m.event === "setState" && m.context === "sel0" && m.payload.state === 0));
 });
 
+test("media key asks Faderust to pause or resume the sender", async () => {
+  appear("media", "md", {});
+  event("keyDown", "media", "md", {});
+  assert.deepEqual(await fr.next((m) => m.type === "mediaToggle"), { type: "mediaToggle" });
+});
+
 test("keys alert while Faderust is closed", async () => {
   fr.socket.close();
   await new Promise((r) => setTimeout(r, 200));

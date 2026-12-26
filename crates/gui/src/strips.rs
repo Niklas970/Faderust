@@ -216,6 +216,26 @@ impl App {
             .into(),
             None => brand.into(),
         };
+        // A running recording stays in sight; a click ends it.
+        let brand: Element<'_, Message> = if self.recording.is_some() {
+            row![
+                brand,
+                button(
+                    text("● Aufnahme stoppen")
+                        .size(12)
+                        .font(BOLD)
+                        .color(danger())
+                )
+                .padding([4, 10])
+                .on_press(Message::Edit(Edit::RecordStop))
+                .style(key(Look::Secondary)),
+            ]
+            .spacing(10)
+            .align_y(Vertical::Center)
+            .into()
+        } else {
+            brand
+        };
         if self.mini && !dialog {
             let slim = container(
                 row![

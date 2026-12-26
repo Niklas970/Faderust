@@ -23,6 +23,34 @@ impl App {
         )
     }
 
+    /// Finishes the file and says where it is.
+    pub(crate) fn stop_recording(&mut self) {
+        if let Some((recorder, _)) = self.recording.take() {
+            let path = recorder.path().display().to_string();
+            drop(recorder);
+            self.say(
+                "info",
+                format!("{} {path}", i18n::tr("Aufnahme gespeichert:")),
+            );
+        }
+    }
+
+    /// Ends a recording whose output is gone or whose file cannot grow.
+    pub(crate) fn check_recording(&mut self) {
+        let Some((recorder, label)) = &self.recording else {
+            return;
+        };
+        let same = self
+            .config()
+            .outputs
+            .iter()
+            .enumerate()
+            .any(|(o, out)| record::records(o) && &out.label == label);
+        if !recorder.running() || !same {
+            self.stop_recording();
+        }
+    }
+
     pub(crate) fn load_log(&self) -> Task<Message> {
         blocking(
             || faderust_core::log::tail(150),

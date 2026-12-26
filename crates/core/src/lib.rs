@@ -16,6 +16,7 @@ pub mod update;
 pub use faderust_engine::apps;
 pub use faderust_engine::lang;
 pub use faderust_engine::net;
+pub use faderust_engine::record;
 pub use faderust_engine::soundboard;
 pub use state::*;
 

@@ -145,6 +145,8 @@ impl App {
             logo: image::Handle::from_bytes(LOGO),
             #[cfg(windows)]
             tray: tray_icon(),
+            record_output: 0,
+            recording: None,
             update: None,
             updating: false,
             prefetching: false,
@@ -857,6 +859,7 @@ impl App {
                 }
             }
             Message::Quit => {
+                self.stop_recording();
                 self.remember_window();
                 // A recording still in its first seconds would otherwise look
                 // like a crash at the next start and be skipped.
@@ -920,6 +923,7 @@ impl App {
                 }
             }
             Message::Frame(now) => {
+                self.check_recording();
                 // A sender was paired or removed: keep the list.
                 let net = faderust_core::net::pair::version();
                 if net != self.net_ver {

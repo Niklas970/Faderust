@@ -333,6 +333,48 @@ pub(super) fn settings(app: &App) -> Element<'_, Message> {
         ]
         .spacing(8),
     );
+    let out_choices: Vec<Choice> = draft
+        .outputs
+        .iter()
+        .enumerate()
+        .map(|(o, m)| Choice {
+            id: o.to_string(),
+            label: m.label.clone(),
+        })
+        .collect();
+    let chosen = out_choices
+        .get(app.record_output)
+        .or(out_choices.first())
+        .cloned();
+    let record_row: Element<'_, Message> = match &app.recording {
+        Some((_, label)) => row![
+            text(format!("{} {label}", tr("Aufnahme läuft:")))
+                .size(13)
+                .color(danger()),
+            btn("Aufnahme stoppen", edit(Edit::RecordStop), true),
+        ]
+        .spacing(12)
+        .align_y(Vertical::Center)
+        .into(),
+        None => row![
+            pick_list(out_choices, chosen, |c| edit(Edit::RecordOutput(
+                c.id.parse().unwrap_or(0)
+            )))
+            .width(Length::Fill),
+            btn("Aufnahme starten", edit(Edit::RecordStart), false),
+        ]
+        .spacing(8)
+        .align_y(Vertical::Center)
+        .into(),
+    };
+    let record_card = card(
+        "Aufnahme",
+        column![
+            hint("Schreibt alles, was auf einem Ausgang läuft, als WAV in den Ordner Musik → Faderust. Frag alle, bevor du Gespräche mitschneidest."),
+            record_row,
+        ]
+        .spacing(8),
+    );
     let tab = app.devices_tab;
     let pages = [
         (0u8, "Audio"),
@@ -405,6 +447,7 @@ pub(super) fn settings(app: &App) -> Element<'_, Message> {
                     "Ausgänge",
                     column![outputs, btn("+ Ausgang", edit(Edit::OutAdd), false)].spacing(10),
                 ),
+                record_card,
             ]
         ),]
         .into(),
