@@ -3,8 +3,10 @@
 
 use std::time::Duration;
 
-use iced::widget::{button, column, container, progress_bar, row, space, text};
-use iced::{Background, Element, Length, Subscription, Task, Theme};
+use iced::widget::{
+    button, column, container, image, mouse_area, progress_bar, row, space, stack, text,
+};
+use iced::{window, Background, Element, Length, Subscription, Task, Theme};
 
 use crate::link::{self, Found};
 use crate::media;
@@ -13,6 +15,9 @@ use crate::style::{
     self, accent, border, card_bg, danger, muted_color, signal, text_color, Look, BOLD,
 };
 use crate::update;
+
+/// The same logo the mixer shows.
+const LOGO: &[u8] = include_bytes!("../../gui/assets/logo.png");
 
 /// What the window remembers between runs: sound, computer, typed address.
 #[derive(Default)]
@@ -97,6 +102,8 @@ pub struct Sender {
     update: Option<update::Update>,
     checking: bool,
     test_channel: bool,
+    /// The logo in the title bar, decoded once.
+    logo: Option<image::Handle>,
 }
 
 impl Sender {
@@ -141,6 +148,11 @@ pub enum Message {
     RemoteMedia,
     Ended(u32, String),
     Tick,
+    /// The window has its own title bar: move, minimize, close, resize.
+    Drag,
+    Minimize,
+    Close,
+    Resize,
     Check,
     Checked(Result<Option<update::Update>, String>),
     TestChannel(bool),
@@ -148,12 +160,72 @@ pub enum Message {
     Installed(Result<std::path::PathBuf, String>),
 }
 
+/// Under Wayland the taskbar takes the icon from a desktop entry with the
+/// window's name, not from the window. This program is a single file without
+/// an installer, so it writes that entry itself.
+#[cfg(target_os = "linux")]
+fn install_launcher() {
+    let data = std::env::var_os("XDG_DATA_HOME")
+        .map(std::path::PathBuf::from)
+        .or_else(|| {
+            std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".local/share"))
+        });
+    let (Some(data), Ok(exe)) = (data, std::env::current_exe()) else {
+        return;
+    };
+    let icon = data.join("faderust-send/logo.png");
+    let entry = data.join("applications/faderust-send.desktop");
+    let text = launcher(&exe.to_string_lossy(), &icon.to_string_lossy());
+    for (path, content) in [(icon, LOGO), (entry, text.as_bytes())] {
+        if std::fs::read(&path).is_ok_and(|old| old == content) {
+            continue;
+        }
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(path, content);
+    }
+}
+
+/// The desktop entry for the program at `exe`.
+#[cfg(target_os = "linux")]
+fn launcher(exe: &str, icon: &str) -> String {
+    // Inside quotes these need a backslash, and a percent sign is doubled.
+    let mut quoted = String::new();
+    for c in exe.chars() {
+        match c {
+            '"' | '`' | '$' | '\\' => quoted.extend(['\\', c]),
+            '%' => quoted.push_str("%%"),
+            _ => quoted.push(c),
+        }
+    }
+    format!(
+        "[Desktop Entry]\nType=Application\nName=Faderust Sender\nExec=\"{quoted}\"\n\
+         Icon={icon}\nTerminal=false\nCategories=AudioVideo;Audio;\n\
+         StartupWMClass=faderust-send\n"
+    )
+}
+
 pub fn run() -> Result<(), String> {
+    #[cfg(target_os = "linux")]
+    install_launcher();
+    #[allow(unused_mut)]
+    let mut settings = window::Settings {
+        size: iced::Size::new(460.0, 600.0),
+        min_size: Some(iced::Size::new(380.0, 480.0)),
+        icon: window::icon::from_file_data(LOGO, None).ok(),
+        decorations: false,
+        ..window::Settings::default()
+    };
+    #[cfg(target_os = "linux")]
+    {
+        settings.platform_specific.application_id = "faderust-send".to_string();
+    }
     iced::application(boot, update, view)
         .title("Faderust Sender")
         .theme(theme)
         .subscription(subscription)
-        .window_size((460.0, 600.0))
+        .window(settings)
         .run()
         .map_err(|e| e.to_string())
 }
@@ -208,6 +280,7 @@ fn boot() -> (Sender, Task<Message>) {
         saved: link::saved(),
         test_channel: update::test_channel(),
         searching: true,
+        logo: Some(image::Handle::from_bytes(LOGO)),
         ..Sender::default()
     };
     state.refresh_devices();
@@ -224,6 +297,12 @@ fn boot() -> (Sender, Task<Message>) {
 
 fn update(s: &mut Sender, m: Message) -> Task<Message> {
     match m {
+        Message::Drag => window::oldest().and_then(window::drag),
+        Message::Minimize => window::oldest().and_then(|id| window::minimize(id, true)),
+        Message::Close => iced::exit(),
+        Message::Resize => {
+            window::oldest().and_then(|id| window::drag_resize(id, window::Direction::SouthEast))
+        }
         Message::Search => {
             s.searching = true;
             s.refresh_devices();
@@ -485,17 +564,6 @@ fn view(s: &Sender) -> Element<'_, Message> {
             .as_ref()
             .is_some_and(|c| !s.saved.iter().any(|(n, _, _)| n == c));
 
-    let header = row![
-        text("FADERUST").size(13).font(BOLD).color(text_color()),
-        text("SENDER").size(13).font(BOLD).color(accent()),
-        space::horizontal(),
-        text(format!("v{}", env!("CARGO_PKG_VERSION")))
-            .size(12)
-            .color(muted_color()),
-    ]
-    .spacing(8)
-    .align_y(iced::Alignment::Center);
-
     let mut source = column![
         style::pick(s.devices.clone(), s.device.clone(), Message::Device)
             .placeholder("Kein Ausgang gefunden")
@@ -620,8 +688,7 @@ fn view(s: &Sender) -> Element<'_, Message> {
     .spacing(16)
     .align_y(iced::Alignment::Center);
 
-    column![
-        header,
+    let body = column![
         card("TON", source),
         card("FADERUST-RECHNER", target),
         go,
@@ -631,6 +698,87 @@ fn view(s: &Sender) -> Element<'_, Message> {
         footer,
     ]
     .spacing(14)
-    .padding(20)
+    .padding(20);
+
+    // Without system decorations the window is resized at this corner.
+    let grip = container(
+        mouse_area(container(text("◢").size(11).color(muted_color())).padding(2))
+            .on_press(Message::Resize)
+            .interaction(iced::mouse::Interaction::ResizingDiagonallyDown),
+    )
+    .align_bottom(Length::Fill)
+    .align_right(Length::Fill);
+
+    let page = column![titlebar(s), body];
+    container(stack![page, grip])
+        .style(|_| container::Style {
+            border: iced::Border {
+                color: border(),
+                width: 1.0,
+                radius: 0.0.into(),
+            },
+            ..container::Style::default()
+        })
+        .padding(1)
+        .into()
+}
+
+/// The window's own title bar, like the mixer's: logo and name, and the
+/// buttons to minimize and close. Dragging it moves the window.
+fn titlebar(s: &Sender) -> Element<'_, Message> {
+    let mut brand = row![].spacing(8).align_y(iced::Alignment::Center);
+    if let Some(logo) = &s.logo {
+        brand = brand.push(image(logo.clone()).width(28).height(28));
+    }
+    brand = brand
+        .push(text("FADERUST").size(13).font(BOLD).color(text_color()))
+        .push(text("SENDER").size(13).font(BOLD).color(accent()))
+        .push(
+            text(format!("v{}", env!("CARGO_PKG_VERSION")))
+                .size(12)
+                .color(muted_color()),
+        );
+    let drag = mouse_area(
+        container(row![brand, space::horizontal()])
+            .padding([0, 12])
+            .center_y(Length::Fill),
+    )
+    .on_press(Message::Drag);
+    let key = |glyph: &'static str, message: Message, close: bool| {
+        button(text(glyph).size(18).center().width(Length::Fill))
+            .width(44)
+            .height(Length::Fill)
+            .padding([8, 0])
+            .on_press(message)
+            .style(move |_, status| {
+                let hot = matches!(status, button::Status::Hovered);
+                button::Style {
+                    background: hot
+                        .then(|| Background::Color(if close { danger() } else { style::well() })),
+                    text_color: if hot { text_color() } else { muted_color() },
+                    ..button::Style::default()
+                }
+            })
+    };
+    container(row![
+        drag,
+        key("–", Message::Minimize, false),
+        key("×", Message::Close, true),
+    ])
+    .height(44)
+    .style(|_| container::Style {
+        background: Some(Background::Color(card_bg())),
+        ..container::Style::default()
+    })
     .into()
+}
+
+#[cfg(all(test, target_os = "linux"))]
+mod tests {
+    #[test]
+    fn the_desktop_entry_quotes_the_program_path() {
+        let entry = super::launcher("/home/a b/50%/\"x\"", "/i.png");
+        assert!(entry.contains("Exec=\"/home/a b/50%%/\\\"x\\\"\"\n"));
+        assert!(entry.contains("Icon=/i.png\n"));
+    }
 }

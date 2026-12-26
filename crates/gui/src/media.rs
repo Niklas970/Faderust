@@ -120,10 +120,10 @@ pub fn resume(dir: &Path) {
     }
 }
 
-/// The players a command from the network sender paused (by app id), so the
-/// next "play" resumes exactly those.
+/// What a command from the network sender paused (by app id), so the next
+/// "play" resumes exactly that, and everything that played at that moment.
 #[cfg(windows)]
-static REMOTE_PAUSED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+static REMOTE_PAUSED: Mutex<(Vec<String>, Vec<String>)> = Mutex::new((Vec::new(), Vec::new()));
 
 /// A pause / play / toggle request from a paired sender on another computer.
 #[cfg(windows)]
@@ -133,52 +133,65 @@ pub fn command(cmd: Cmd) {
     let Ok(sessions) = manager().and_then(|m| m.GetSessions()) else {
         return;
     };
-    let status = |session: &windows::Media::Control::GlobalSystemMediaTransportControlsSession| {
-        session
-            .GetPlaybackInfo()
-            .and_then(|i| i.PlaybackStatus())
-            .ok()
-    };
-    let id_of = |session: &windows::Media::Control::GlobalSystemMediaTransportControlsSession| {
-        session
-            .SourceAppUserModelId()
-            .map(|s| s.to_string())
-            .unwrap_or_default()
-    };
-    let any_playing = sessions
+    let states: Vec<_> = sessions
         .into_iter()
-        .any(|session| status(&session) == Some(Status::Playing));
+        .map(|session| {
+            let id = session
+                .SourceAppUserModelId()
+                .map(|s| s.to_string())
+                .unwrap_or_default();
+            let status = session
+                .GetPlaybackInfo()
+                .and_then(|i| i.PlaybackStatus())
+                .ok();
+            (session, id, status)
+        })
+        .collect();
+    let playing: Vec<String> = states
+        .iter()
+        .filter(|(_, _, s)| *s == Some(Status::Playing))
+        .map(|(_, id, _)| id.clone())
+        .collect();
+    let mut memory = REMOTE_PAUSED.lock().unwrap_or_else(|e| e.into_inner());
+    let (paused, before) = &mut *memory;
+    // Some players say "stopped" after a pause.
+    let waiting: Vec<_> = states
+        .iter()
+        .filter(|(_, id, s)| *s != Some(Status::Playing) && paused.contains(id))
+        .collect();
     let pause = match cmd {
         Cmd::Pause => true,
         Cmd::Play => false,
-        Cmd::Toggle => any_playing,
+        Cmd::Toggle => {
+            faderust_core::net::media::toggle_pauses(&playing, before, !waiting.is_empty())
+        }
     };
-    let Ok(sessions) = manager().and_then(|m| m.GetSessions()) else {
-        return;
-    };
-    let mut paused = REMOTE_PAUSED.lock().unwrap_or_else(|e| e.into_inner());
-    for session in sessions {
-        let id = id_of(&session);
-        if pause {
-            if status(&session) == Some(Status::Playing)
-                && session
-                    .TryPauseAsync()
-                    .and_then(|r| r.join())
-                    .unwrap_or(false)
-                && !id.is_empty()
-                && !paused.contains(&id)
-            {
-                paused.push(id);
-            }
-        } else if let Some(at) = paused.iter().position(|p| *p == id) {
-            if status(&session) == Some(Status::Paused)
-                && session
-                    .TryPlayAsync()
-                    .and_then(|r| r.join())
-                    .unwrap_or(false)
-            {
-                paused.remove(at);
-            }
+    if pause {
+        let done: Vec<String> = states
+            .iter()
+            .filter(|(session, _, s)| {
+                *s == Some(Status::Playing)
+                    && session
+                        .TryPauseAsync()
+                        .and_then(|r| r.join())
+                        .unwrap_or(false)
+            })
+            .map(|(_, id, _)| id.clone())
+            .collect();
+        if !done.is_empty() {
+            *paused = done;
+            *before = playing;
+        }
+    } else if !waiting.is_empty() {
+        for (session, _, _) in waiting {
+            let _ = session.TryPlayAsync().and_then(|r| r.join());
+        }
+        paused.clear();
+    } else if playing.is_empty() {
+        // Nothing remembered (Faderust was restarted, or the user paused by
+        // hand): play one paused player.
+        if let Some((session, _, _)) = states.iter().find(|(_, _, s)| *s == Some(Status::Paused)) {
+            let _ = session.TryPlayAsync().and_then(|r| r.join());
         }
     }
 }

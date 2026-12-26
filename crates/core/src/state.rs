@@ -638,6 +638,47 @@ pub fn open_log_folder() -> Result<(), String> {
     }
 }
 
+/// Opens the page for a new problem report in the browser.
+pub fn open_issue_page() -> Result<(), String> {
+    const URL: &str = "https://github.com/Niklas970/faderust/issues/new/choose";
+    if cfg!(windows) {
+        std::process::Command::new("explorer")
+            .arg(URL)
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    } else {
+        Err(URL.to_owned())
+    }
+}
+
+/// The text for a problem report: version, self-test and the end of the log.
+/// `home` (the user's folder, which names the account) is replaced.
+pub fn problem_report(
+    version: &str,
+    checks: Result<Vec<selftest::Check>, String>,
+    log: &str,
+    home: Option<&str>,
+) -> String {
+    let checks = match checks {
+        Ok(c) => c
+            .iter()
+            .map(|c| format!("[{:?}] {}: {}", c.status, c.title, c.detail))
+            .collect::<Vec<_>>()
+            .join("\n"),
+        Err(e) => e,
+    };
+    let mut text = format!(
+        "Faderust {version} ({})\n\n```\n{checks}\n```\n\n```\n{}\n```\n",
+        std::env::consts::OS,
+        log.trim_end()
+    );
+    if let Some(home) = home.filter(|h| h.len() > 3) {
+        text = text.replace(home, "~");
+    }
+    text
+}
+
 /// The stream deck plugin's state for a link, with the bundled version read
 /// from `version_file` (the shipped `streamdeck-plugin.version`).
 pub fn streamdeck_status(state: &AppState, version_file: Option<PathBuf>) -> StreamDeckStatus {
@@ -878,5 +919,23 @@ mod tests {
         // As soon as one signs in, the refusal no longer counts.
         let s = plugin_status(Some("0.3.1".into()), link(1, Some("0.3.1.0"), true));
         assert!(s.connected && !s.refused && !s.update);
+    }
+}
+
+#[cfg(test)]
+mod report_tests {
+    use super::problem_report;
+
+    #[test]
+    fn the_report_hides_the_users_folder() {
+        let text = problem_report(
+            "1.2.3",
+            Err("kein Test".into()),
+            "read C:\\Users\\Eva\\x.wav\n",
+            Some("C:\\Users\\Eva"),
+        );
+        assert!(text.contains("Faderust 1.2.3"));
+        assert!(text.contains("read ~\\x.wav"), "{text}");
+        assert!(!text.contains("Eva"));
     }
 }

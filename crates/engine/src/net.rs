@@ -19,6 +19,7 @@ use crate::backend::InputCallback;
 
 pub mod media;
 pub mod pair;
+pub mod replay;
 pub mod secure;
 
 /// Id of the network input.
@@ -286,6 +287,7 @@ pub fn open(mut data: InputCallback) -> Result<NetStream, String> {
             let mut queue: VecDeque<[f32; 2]> = VecDeque::new();
             let mut resampler = Resampler::new();
             let mut sender: Option<(SocketAddr, Instant)> = None;
+            let mut played = replay::Replay::default();
             let mut buffering = true;
             let mut buf = vec![0.0f32; STEP_FRAMES * 2];
             let mut due = Instant::now();
@@ -305,6 +307,12 @@ pub fn open(mut data: InputCallback) -> Result<NetStream, String> {
                     } else {
                         None
                     };
+                    // A recorded packet sent again is dropped.
+                    let plain = plain.filter(|p| {
+                        let counter = p.get(24..28).and_then(|c| c.try_into().ok());
+                        counter
+                            .is_some_and(|c| played.accept(stream_name(p), u32::from_le_bytes(c)))
+                    });
                     if let Some(plain) = plain {
                         if let Some(p) = parse(&plain) {
                             if sender.is_none_or(|(addr, _)| addr.ip() != from.ip()) {
