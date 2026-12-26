@@ -501,6 +501,10 @@ impl<B: AudioBackend> Engine<B> {
             if self.idle[o].manual {
                 continue;
             }
+            if crate::record::records(o) {
+                self.idle[o].quiet_since = None;
+                continue;
+            }
             if self.has_signal(o, now) {
                 self.idle[o].quiet_since = None;
                 self.idle[o].released = false;
@@ -709,6 +713,7 @@ impl<B: AudioBackend> Engine<B> {
         let state = &self.outputs[o];
         let (mut node, handle) =
             OutputNode::new(o, lanes, Arc::clone(&self.matrix), Arc::clone(&state.meter));
+        node.rate = format.sample_rate;
         let (flag, on_error) = error_flag(state);
         let channels = format.channels as usize;
         let stream = match self.backend.open_output(
