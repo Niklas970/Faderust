@@ -15,13 +15,15 @@
 </p>
 
 <p align="center">
-  Audio-Mixer für Windows, als schlanker, offener Ersatz für Voicemeeter.<br>
+  <b>Kostenlose Open-Source-Alternative zu Voicemeeter</b> für Windows: ein Audio-Mixer für Stream, Spiel und Anrufe.<br>
   Jeder Ausgang bekommt seine eigene Mischung, Geräte dürfen im Betrieb kommen und gehen, virtuelle Kabel bringt Faderust selbst mit.
 </p>
 
-<p align="center"><b><a href="https://github.com/Niklas970/faderust/releases/latest">⬇ Download für Windows</a></b> · <a href="https://faderust.schmidhome.eu/">Website</a> · <a href="#installation">Installation</a></p>
+<p align="center"><b><a href="https://github.com/Niklas970/faderust/releases/latest">⬇ Download für Windows</a></b> · <a href="#ton-von-einem-anderen-rechner">Sender für Linux</a> · <a href="https://faderust.schmidhome.eu/">Website</a> · <a href="#installation">Installation</a></p>
 
-![Faderust im Pult mit Geräten, Programmen und drei Ausgängen](assets/screenshot.png)
+![Faderust im Pult mit laufenden Pegeln: drei Ausgänge, Geräte und Programme](assets/demo.gif)
+
+Discord leise im Stream, aber laut im Headset? Jeder Ausgang bekommt seine eigene Mischung. Wenn dir Faderust hilft, sorgt ein ⭐ dafür, dass andere es finden.
 
 > **Alpha.** Faderust läuft, ist aber noch kaum auf echter Hardware erprobt. Fehler bitte als [Issue](https://github.com/Niklas970/faderust/issues) melden.
 
@@ -77,6 +79,9 @@ Dunkel, Hell, Carbon, GitHub-Dunkel, Mitternacht, Sonnenuntergang, Terminal-Grü
 
 ## Einstellungsfenster
 
+<details>
+<summary>Einstellungsfenster zeigen</summary>
+
 <table>
   <tr>
     <td width="50%" valign="top"><img src="assets/dialog-presets.png" alt="Presets"><br><b>Presets</b><br>Fader, Stumm und Effekte aller Eingänge speichern und laden.</td>
@@ -96,6 +101,8 @@ Dunkel, Hell, Carbon, GitHub-Dunkel, Mitternacht, Sonnenuntergang, Terminal-Grü
     <td width="50%" valign="top"><img src="assets/dialog-effects.png" alt="Effekte"><br><b>Effekte</b><br>Rauschfilter, Low-Cut, EQ, Gate und Ducking.</td>
   </tr>
 </table>
+
+</details>
 
 ## Installation
 

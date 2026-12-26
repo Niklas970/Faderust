@@ -19,6 +19,7 @@ pub mod matrix;
 pub mod meter;
 pub mod net;
 pub mod node;
+pub mod record;
 pub mod soundboard;
 
 pub use duck::{DuckSettings, InputDuck, Levels};

@@ -100,31 +100,57 @@ impl Drop for Listener {
 #[derive(Default)]
 struct Players {
     paused: Vec<String>,
+    /// Everything that played at that moment.
+    before: Vec<String>,
 }
 
 const PREFIX: &str = "org.mpris.MediaPlayer2.";
 
 impl Players {
     fn apply(&mut self, cmd: Cmd) {
-        let names = mpris_players();
-        let playing: Vec<&String> = names.iter().filter(|n| status(n) == "Playing").collect();
+        let states: Vec<(String, String)> = mpris_players()
+            .into_iter()
+            .map(|n| {
+                let status = status(&n);
+                (n, status)
+            })
+            .collect();
+        let playing: Vec<String> = states
+            .iter()
+            .filter(|(_, s)| s == "Playing")
+            .map(|(n, _)| n.clone())
+            .collect();
+        // Some players say "Stopped" after a pause.
+        let waiting: Vec<&String> = states
+            .iter()
+            .filter(|(n, s)| s != "Playing" && self.paused.contains(n))
+            .map(|(n, _)| n)
+            .collect();
         let pause = match cmd {
             Cmd::Pause => true,
             Cmd::Play => false,
-            Cmd::Toggle => !playing.is_empty(),
+            Cmd::Toggle => media::toggle_pauses(&playing, &self.before, !waiting.is_empty()),
         };
         if pause {
-            for name in playing {
-                if call(name, "Pause") && !self.paused.contains(name) {
-                    self.paused.push(name.clone());
-                }
+            let done: Vec<String> = playing
+                .iter()
+                .filter(|n| call(n, "Pause"))
+                .cloned()
+                .collect();
+            if !done.is_empty() {
+                self.paused = done;
+                self.before = playing;
             }
-        } else {
-            for name in std::mem::take(&mut self.paused) {
-                // Only what is still there and still paused.
-                if names.contains(&name) && status(&name) == "Paused" {
-                    call(&name, "Play");
-                }
+        } else if !waiting.is_empty() {
+            for name in waiting {
+                call(name, "Play");
+            }
+            self.paused.clear();
+        } else if playing.is_empty() {
+            // Nothing remembered (the sender was restarted, or the user
+            // paused by hand): play one paused player.
+            if let Some((name, _)) = states.iter().find(|(_, s)| s == "Paused") {
+                call(name, "Play");
             }
         }
     }

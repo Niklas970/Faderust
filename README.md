@@ -15,13 +15,15 @@
 </p>
 
 <p align="center">
-  Audio mixer for Windows, a lean, open replacement for Voicemeeter.<br>
+  <b>Free, open-source Voicemeeter alternative</b> for Windows: an audio mixer for streaming, gaming and calls.<br>
   Every output gets its own mix, devices may come and go while it runs, and Faderust brings its own virtual cables.
 </p>
 
-<p align="center"><b><a href="https://github.com/Niklas970/faderust/releases/latest">⬇ Download for Windows</a></b> · <a href="https://faderust.schmidhome.eu/">Website</a> · <a href="#installation">Installation</a></p>
+<p align="center"><b><a href="https://github.com/Niklas970/faderust/releases/latest">⬇ Download for Windows</a></b> · <a href="#audio-from-another-computer">Sender for Linux</a> · <a href="https://faderust.schmidhome.eu/">Website</a> · <a href="#installation">Installation</a></p>
 
-![Faderust desk with devices, programs and three outputs](assets/screenshot.png)
+![Faderust desk with moving level meters: three outputs, devices and programs](assets/demo.gif)
+
+Discord quiet in the stream but loud in your headset? Every output gets its own mix. If Faderust is useful to you, a ⭐ helps others find it.
 
 > **Alpha.** Faderust runs, but has hardly been tested on real hardware yet. Please report problems as an [issue](https://github.com/Niklas970/faderust/issues).
 
@@ -77,6 +79,9 @@ Dark, Light, Carbon, GitHub Dark, Midnight, Sunset, Terminal green, Neon desk an
 
 ## Settings windows
 
+<details>
+<summary>Show the settings windows</summary>
+
 <table>
   <tr>
     <td width="50%" valign="top"><img src="assets/dialog-presets.png" alt="Presets"><br><b>Presets</b><br>Save and load fader, mute and effects of all inputs.</td>
@@ -96,6 +101,8 @@ Dark, Light, Carbon, GitHub Dark, Midnight, Sunset, Terminal green, Neon desk an
     <td width="50%" valign="top"><img src="assets/dialog-effects.png" alt="Effects"><br><b>Effects</b><br>Noise filter, low-cut, EQ, gate and ducking.</td>
   </tr>
 </table>
+
+</details>
 
 ## Installation
 
