@@ -2,6 +2,7 @@
 //! uppercase section headings, grey hints, buttons in the footer.
 
 use crate::i18n::{text, tr};
+use crate::midi;
 use crate::style::{check, input as text_input, look_text, pick as pick_list, scroll, Look};
 use iced::alignment::{Horizontal, Vertical};
 use iced::widget::{
@@ -2530,6 +2531,7 @@ fn settings(app: &App) -> Element<'_, Message> {
                 vec![
                     card("Faderust Kabel", cable_section),
                     card("Stream Deck", deck_section(app)),
+                    card("MIDI-Controller", midi_section(app)),
                 ]
             ),
             cards(
@@ -2584,6 +2586,81 @@ fn settings(app: &App) -> Element<'_, Message> {
 /// "Programm-Mikro": an output on a virtual cable, so Discord, Teams & co.
 /// get Faderust's microphone mix by recording the cable's other end.
 /// Pairing with senders on other computers (the network input).
+/// "MIDI-Controller": the port, and for every strip and master the control
+/// that moves and the one that mutes it.
+fn midi_section(app: &App) -> Element<'_, Message> {
+    let mut ports = vec![Choice {
+        id: String::new(),
+        label: tr("Keiner").to_string(),
+    }];
+    let mut names = app.midi_ports.clone();
+    // The chosen one stays listed while it is unplugged.
+    if !app.prefs.midi_port.is_empty() && !names.contains(&app.prefs.midi_port) {
+        names.push(app.prefs.midi_port.clone());
+    }
+    ports.extend(names.into_iter().map(|n| Choice {
+        id: n.clone(),
+        label: n,
+    }));
+    let current = ports.iter().find(|c| c.id == app.prefs.midi_port).cloned();
+    let mut body = column![
+        hint("„Lernen“ klicken, dann den Regler bewegen oder die Taste drücken."),
+        pick_list(ports, current, |c| edit(Edit::MidiPort(c.id))).width(Length::Fill),
+    ]
+    .spacing(8);
+    if app.prefs.midi_port.is_empty() {
+        return body.into();
+    }
+    #[cfg(windows)]
+    let learning = app.midi.as_ref().and_then(|m| m.learning());
+    #[cfg(not(windows))]
+    let learning: Option<midi::Target> = None;
+    let config = app.config();
+    let strips = config
+        .inputs
+        .iter()
+        .map(|i| (false, i.device.clone(), i.label.clone()));
+    let masters = config
+        .outputs
+        .iter()
+        .map(|o| (true, o.label.clone(), o.label.clone()));
+    for (output, name, label) in strips.chain(masters) {
+        let key = |mute: bool| -> Element<'static, Message> {
+            let target = midi::Target {
+                output,
+                name: name.clone(),
+                mute,
+            };
+            let kind = tr(if mute { "Stumm" } else { "Regler" });
+            if learning.as_ref() == Some(&target) {
+                return btn(format!("{kind}: …"), edit(Edit::MidiLearn(None)), true);
+            }
+            match app.prefs.midi_map.iter().find(|b| b.target == target) {
+                Some(b) => btn(
+                    format!("{kind}: {} ✕", b.control),
+                    edit(Edit::MidiForget(target)),
+                    false,
+                ),
+                None => btn(
+                    format!("{kind}: {}", tr("Lernen")),
+                    edit(Edit::MidiLearn(Some(target))),
+                    false,
+                ),
+            }
+        };
+        body = body.push(
+            row![
+                text(label).size(13).color(text_color()).width(Length::Fill),
+                key(false),
+                key(true),
+            ]
+            .spacing(8)
+            .align_y(Vertical::Center),
+        );
+    }
+    body.into()
+}
+
 fn net_section(app: &App) -> Element<'_, Message> {
     use faderust_core::net::pair;
     let mut col = column![hint(

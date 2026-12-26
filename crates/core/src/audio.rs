@@ -64,6 +64,8 @@ pub enum Command {
     AddMasterGain(usize, f32),
     /// Moves an input's desk strip (all outputs it plays on) by a dB step.
     AddStripGain(usize, f32),
+    /// Puts an input's desk strip at a level (a hardware fader).
+    SetStripGain(usize, f32),
     SetMasterMuted(usize, bool),
     /// Mute of a whole input.
     SetInputMuted(usize, bool),
@@ -501,10 +503,14 @@ fn run(
                                 dirty_since.get_or_insert_with(Instant::now);
                             }
                         }
-                        Command::AddStripGain(i, delta) => {
+                        cmd @ (Command::AddStripGain(i, _) | Command::SetStripGain(i, _)) => {
                             let mut c = config.lock().unwrap_or_else(|e| e.into_inner());
                             if let Some(row) = c.gains.get_mut(i) {
-                                strip_step(row, delta);
+                                match cmd {
+                                    Command::AddStripGain(_, delta) => strip_step(row, delta),
+                                    Command::SetStripGain(_, db) => strip_set(row, db),
+                                    _ => {}
+                                }
                                 if let Some(e) = &engine {
                                     for (o, g) in row.iter().enumerate() {
                                         e.matrix.set_gain_db(i, o, g.db);
@@ -1032,13 +1038,30 @@ fn step_db(db: f32, delta: f32) -> f32 {
 /// crates/gui/src/scale.rs): the loudest output it plays on moves by `delta`,
 /// the others follow by the same amount.
 fn strip_step(row: &mut [crate::config::Gain], delta: f32) {
-    let on = row.iter().filter(|g| !g.muted);
-    let base = if row.iter().any(|g| !g.muted) {
-        on.map(|g| g.db).fold(-120.0, f32::max)
+    let base = strip_base(row);
+    strip_move(row, base, step_db(base, delta));
+}
+
+/// Like [`strip_step`], but to a level.
+fn strip_set(row: &mut [crate::config::Gain], db: f32) {
+    let db = if db <= -60.0 {
+        -120.0
     } else {
-        row.iter().map(|g| g.db).fold(-120.0, f32::max)
+        ((db * 2.0).round() / 2.0).min(24.0)
     };
-    let next = step_db(base, delta);
+    strip_move(row, strip_base(row), db);
+}
+
+/// The level a strip shows: its loudest output that is not muted.
+fn strip_base(row: &[crate::config::Gain]) -> f32 {
+    let any = row.iter().any(|g| !g.muted);
+    row.iter()
+        .filter(|g| !any || !g.muted)
+        .map(|g| g.db)
+        .fold(-120.0, f32::max)
+}
+
+fn strip_move(row: &mut [crate::config::Gain], base: f32, next: f32) {
     for g in row.iter_mut().filter(|g| !g.muted) {
         g.db = if next <= -120.0 {
             -120.0
@@ -1259,6 +1282,26 @@ fn snapshot(config: &Config, engine: Option<&Engine<CpalBackend>>) -> UiState {
         outputs,
         gains: config.gains.clone(),
         lanes,
+    }
+}
+
+#[cfg(test)]
+mod strip_tests {
+    use super::{strip_set, strip_step};
+    use crate::config::Gain;
+
+    #[test]
+    fn a_strip_keeps_the_distance_between_its_outputs() {
+        let gain = |db, muted| Gain { db, muted };
+        let mut row = [gain(0.0, false), gain(-10.0, false), gain(3.0, true)];
+        strip_set(&mut row, -6.0);
+        assert_eq!([row[0].db, row[1].db, row[2].db], [-6.0, -16.0, 3.0]);
+        strip_set(&mut row, -200.0);
+        assert_eq!(row[0].db, -120.0);
+        strip_set(&mut row, 0.0);
+        assert_eq!(row[0].db, 0.0);
+        strip_step(&mut row, -2.0);
+        assert_eq!(row[0].db, -2.0);
     }
 }
 
