@@ -15,16 +15,62 @@ use crate::style::{
     self, accent, border, card_bg, danger, muted_color, signal, text_color, Look, BOLD,
 };
 use crate::update;
+use crate::virt;
 
 /// The same logo the mixer shows.
 const LOGO: &[u8] = include_bytes!("../../gui/assets/logo.png");
 
-/// What the window remembers between runs: sound, computer, typed address.
+/// The entry of the second list that sends nothing.
+const OFF: &str = "— aus —";
+
+/// One line of a list: the whole name, and what fits into the box.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Choice {
+    full: String,
+    shown: String,
+}
+
+impl std::fmt::Display for Choice {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.shown)
+    }
+}
+
+/// `name` for a box that holds `max` characters. The middle is left out, as
+/// devices mostly differ at the end ("… HDMI", "… Analog Stereo").
+fn choice(name: &str, max: usize) -> Choice {
+    // Every sound is computer sound: the prefix only takes room.
+    let text = name.strip_prefix("Computer-Audio: ").unwrap_or(name);
+    let chars: Vec<char> = text.chars().collect();
+    let shown = if chars.len() <= max {
+        text.to_string()
+    } else {
+        let tail = max.saturating_sub(1) / 2;
+        let head = max.saturating_sub(1 + tail);
+        let start: String = chars[..head].iter().collect();
+        let end: String = chars[chars.len() - tail..].iter().collect();
+        format!("{}…{}", start.trim_end(), end.trim_start())
+    };
+    Choice {
+        full: name.to_string(),
+        shown,
+    }
+}
+
+/// How many characters fit into a list that is `room` pixels narrower than
+/// the window. A cautious width per character: lists do not clip their text.
+fn fitting(window: f32, room: f32) -> usize {
+    ((window - room) / 10.0).max(12.0) as usize
+}
+
+/// What the window remembers between runs: sounds, computer, typed address.
 #[derive(Default)]
 struct Remembered {
     device: Option<String>,
+    second: Option<String>,
     computer: Option<String>,
     address: String,
+    virtual_devices: bool,
 }
 
 fn settings_path() -> Option<std::path::PathBuf> {
@@ -44,6 +90,8 @@ fn load_remembered() -> Remembered {
     for line in text.lines() {
         match line.split_once('=') {
             Some(("device", v)) if !v.is_empty() => r.device = Some(v.to_string()),
+            Some(("second", v)) if !v.is_empty() => r.second = Some(v.to_string()),
+            Some(("virtual", v)) => r.virtual_devices = v == "1",
             Some(("computer", v)) if !v.is_empty() => r.computer = Some(v.to_string()),
             Some(("address", v)) => r.address = v.to_string(),
             _ => {}
@@ -58,8 +106,10 @@ fn save_remembered(s: &Sender) {
         let _ = std::fs::create_dir_all(dir);
     }
     let text = format!(
-        "device={}\ncomputer={}\naddress={}\n",
+        "device={}\nsecond={}\nvirtual={}\ncomputer={}\naddress={}\n",
         s.device.clone().unwrap_or_default(),
+        s.second.clone().unwrap_or_default(),
+        u8::from(s.virtual_devices),
         s.computer.clone().unwrap_or_default(),
         s.address.trim()
     );
@@ -80,6 +130,10 @@ enum Tone {
 pub struct Sender {
     devices: Vec<String>,
     device: Option<String>,
+    /// A second sound, sent to Faderust's second network input.
+    second: Option<String>,
+    /// Linux: create the two virtual outputs "Faderust-1" and "Faderust-2".
+    virtual_devices: bool,
     found: Vec<Found>,
     saved: Vec<(String, String, String)>,
     computer: Option<String>,
@@ -88,12 +142,14 @@ pub struct Sender {
     address: String,
     searching: bool,
     stream: Option<Running>,
+    second_stream: Option<Running>,
     /// Listens for pause / play from Faderust while sending.
     listener: Option<media::Listener>,
     /// Where to send pause / play to: Faderust's address, the pairing token and key.
     peer: Option<(std::net::IpAddr, String, [u8; 32])>,
     /// What the sound was like a moment ago, 0.0..=1.0 (for the level bar).
     level: f32,
+    second_level: f32,
     /// Counts the streams started, so the end of an old one is ignored.
     generation: u32,
     status: String,
@@ -104,15 +160,21 @@ pub struct Sender {
     test_channel: bool,
     /// The logo in the title bar, decoded once.
     logo: Option<image::Handle>,
+    /// The window's width, which decides how long a name in a list may be.
+    width: f32,
 }
 
 impl Sender {
     /// Stops the sound and everything that belongs to it.
     fn halt(&mut self) {
         self.stream = None;
+        self.second_stream = None;
+        // The other stream reports its end too; that is old news then.
+        self.generation += 1;
         self.listener = None;
         self.peer = None;
         self.level = 0.0;
+        self.second_level = 0.0;
     }
 
     fn say(&mut self, tone: Tone, text: impl Into<String>) {
@@ -130,6 +192,8 @@ impl Sender {
             .filter(|d| self.devices.contains(d))
             .cloned();
         self.device = keep.or_else(|| self.devices.first().cloned());
+        // A second sound that is gone is off, not replaced by another one.
+        self.second = self.second.take().filter(|d| self.devices.contains(d));
     }
 }
 
@@ -138,6 +202,8 @@ pub enum Message {
     Search,
     Searched(Result<Vec<Found>, String>),
     Device(String),
+    Second(String),
+    VirtualDevices(bool),
     Computer(String),
     Code(String),
     Address(String),
@@ -153,6 +219,7 @@ pub enum Message {
     Minimize,
     Close,
     Resize,
+    Width(f32),
     Check,
     Checked(Result<Option<update::Update>, String>),
     TestChannel(bool),
@@ -206,12 +273,15 @@ fn launcher(exe: &str, icon: &str) -> String {
     )
 }
 
+/// The width the window opens with.
+const WIDTH: f32 = 460.0;
+
 pub fn run() -> Result<(), String> {
     #[cfg(target_os = "linux")]
     install_launcher();
     #[allow(unused_mut)]
     let mut settings = window::Settings {
-        size: iced::Size::new(460.0, 600.0),
+        size: iced::Size::new(WIDTH, 720.0),
         min_size: Some(iced::Size::new(380.0, 480.0)),
         icon: window::icon::from_file_data(LOGO, None).ok(),
         decorations: false,
@@ -227,7 +297,10 @@ pub fn run() -> Result<(), String> {
         .subscription(subscription)
         .window(settings)
         .run()
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    // Without the sender nobody hears the virtual outputs.
+    let _ = virt::remove();
+    Ok(())
 }
 
 /// The Faderust look: the same palette functions the mixer uses.
@@ -247,10 +320,11 @@ fn theme(_: &Sender) -> Theme {
 
 /// The level bar is read a few times a second while sending.
 fn subscription(s: &Sender) -> Subscription<Message> {
+    let width = window::resize_events().map(|(_, size)| Message::Width(size.width));
     if s.stream.is_some() {
-        Subscription::run(ticks)
+        Subscription::batch([width, Subscription::run(ticks)])
     } else {
-        Subscription::none()
+        width
     }
 }
 
@@ -275,14 +349,21 @@ fn boot() -> (Sender, Task<Message>) {
     let remembered = load_remembered();
     let mut state = Sender {
         device: remembered.device,
+        second: remembered.second,
+        virtual_devices: remembered.virtual_devices,
         computer: remembered.computer,
         address: remembered.address,
         saved: link::saved(),
         test_channel: update::test_channel(),
         searching: true,
         logo: Some(image::Handle::from_bytes(LOGO)),
+        width: WIDTH,
         ..Sender::default()
     };
+    if state.virtual_devices {
+        // They are gone after a restart of the computer.
+        let _ = virt::create();
+    }
     state.refresh_devices();
     state.say(Tone::Info, "Suche Faderust im Netz …");
     let extra = state.address.trim().parse::<std::net::IpAddr>().ok();
@@ -297,6 +378,10 @@ fn boot() -> (Sender, Task<Message>) {
 
 fn update(s: &mut Sender, m: Message) -> Task<Message> {
     match m {
+        Message::Width(w) => {
+            s.width = w;
+            Task::none()
+        }
         Message::Drag => window::oldest().and_then(window::drag),
         Message::Minimize => window::oldest().and_then(|id| window::minimize(id, true)),
         Message::Close => iced::exit(),
@@ -344,7 +429,30 @@ fn update(s: &mut Sender, m: Message) -> Task<Message> {
         Message::Device(d) => {
             s.device = Some(d);
             save_remembered(s);
-            Task::none()
+            restart(s)
+        }
+        Message::Second(d) => {
+            s.second = (d != OFF).then_some(d);
+            save_remembered(s);
+            restart(s)
+        }
+        Message::VirtualDevices(on) => {
+            let done = if on { virt::create() } else { virt::remove() };
+            if let Err(e) = done {
+                s.say(Tone::Bad, e);
+                return Task::none();
+            }
+            s.virtual_devices = on;
+            s.refresh_devices();
+            if on {
+                // Both are picked at once, ready to start.
+                let find = |name: &str| s.devices.iter().find(|d| d.ends_with(name)).cloned();
+                let (first, second) = (find(virt::FIRST), find(virt::SECOND));
+                s.device = first.or_else(|| s.device.clone());
+                s.second = second;
+            }
+            save_remembered(s);
+            restart(s)
         }
         Message::Computer(c) => {
             s.computer = Some(c);
@@ -373,6 +481,14 @@ fn update(s: &mut Sender, m: Message) -> Task<Message> {
                 // Falls slowly, rises at once.
                 let now = running.take_level();
                 s.level = if now > s.level { now } else { s.level * 0.85 };
+            }
+            if let Some(running) = &s.second_stream {
+                let now = running.take_level();
+                s.second_level = if now > s.second_level {
+                    now
+                } else {
+                    s.second_level * 0.85
+                };
             }
             Task::none()
         }
@@ -468,6 +584,15 @@ fn update(s: &mut Sender, m: Message) -> Task<Message> {
     }
 }
 
+/// A changed choice of sounds counts at once while sending.
+fn restart(s: &mut Sender) -> Task<Message> {
+    if s.stream.is_none() {
+        return Task::none();
+    }
+    s.halt();
+    start(s)
+}
+
 /// Starts sending: with the saved pairing at once, otherwise pairs first.
 fn start(s: &mut Sender) -> Task<Message> {
     let Some(computer) = s.computer.clone() else {
@@ -509,6 +634,23 @@ fn begin(s: &mut Sender, found: Found, token: String, key: String) -> Task<Messa
     let key_bytes: Option<[u8; 32]> =
         faderust_engine::net::secure::from_hex(&key).and_then(|k| k.try_into().ok());
     let token_copy = token.clone();
+    // The same sound twice would only be twice as loud.
+    let second = s.second.clone().filter(|d| Some(d) != s.device.as_ref());
+    let second = match second {
+        None => None,
+        Some(label) => {
+            let addr = std::net::SocketAddr::new(found.ip, faderust_engine::net::PORT_2);
+            let opened = pick(&host, Some(&label))
+                .and_then(|src| open(&src, addr, token.clone(), key.clone()));
+            match opened {
+                Ok(second) => Some(second),
+                Err(e) => {
+                    s.say(Tone::Bad, format!("2. Gerät: {e}"));
+                    return Task::none();
+                }
+            }
+        }
+    };
     match open(&source, addr, token, key) {
         Ok((running, errors)) => {
             s.stream = Some(running);
@@ -520,10 +662,18 @@ fn begin(s: &mut Sender, found: Found, token: String, key: String) -> Task<Messa
             s.level = 0.0;
             s.say(Tone::Good, format!("Sendet an \"{}\".", found.name));
             let gen = s.generation;
-            Task::perform(
-                async move { (gen, errors.recv().unwrap_or_default()) },
-                |(gen, e)| Message::Ended(gen, e),
-            )
+            let ended = |errors: std::sync::mpsc::Receiver<String>| {
+                Task::perform(
+                    async move { (gen, errors.recv().unwrap_or_default()) },
+                    |(gen, e)| Message::Ended(gen, e),
+                )
+            };
+            let mut tasks = vec![ended(errors)];
+            if let Some((running, errors)) = second {
+                s.second_stream = Some(running);
+                tasks.push(ended(errors));
+            }
+            Task::batch(tasks)
         }
         Err(e) => {
             s.say(Tone::Bad, e);
@@ -558,22 +708,22 @@ fn card<'a>(title: &'a str, body: impl Into<Element<'a, Message>>) -> Element<'a
 
 fn view(s: &Sender) -> Element<'_, Message> {
     let sending = s.stream.is_some();
-    let computers: Vec<String> = s.found.iter().map(|f| f.name.clone()).collect();
+    // Card padding and the arrow take this much; the computer list also has
+    // the dot and the search button beside it.
+    let sounds = fitting(s.width, 120.0);
+    let names = fitting(s.width, 230.0);
+    let computers: Vec<Choice> = s.found.iter().map(|f| choice(&f.name, names)).collect();
+    let list: Vec<Choice> = s.devices.iter().map(|d| choice(d, sounds)).collect();
     let need_code = !sending
         && s.computer
             .as_ref()
             .is_some_and(|c| !s.saved.iter().any(|(n, _, _)| n == c));
 
-    let mut source = column![
-        style::pick(s.devices.clone(), s.device.clone(), Message::Device)
-            .placeholder("Kein Ausgang gefunden")
-            .width(Length::Fill)
-    ]
-    .spacing(10);
-    if sending {
-        // The bar shows that sound is going out, like the LEDs in Faderust.
-        source = source.push(progress_bar(0.0..=1.0, s.level.sqrt()).girth(8).style(
-            |_: &Theme| progress_bar::Style {
+    // The bar shows that sound is going out, like the LEDs in Faderust.
+    let meter = |level: f32| {
+        progress_bar(0.0..=1.0, level.sqrt())
+            .girth(8)
+            .style(|_: &Theme| progress_bar::Style {
                 background: Background::Color(style::well()),
                 bar: Background::Color(signal()),
                 border: iced::Border {
@@ -581,8 +731,44 @@ fn view(s: &Sender) -> Element<'_, Message> {
                     width: 1.0,
                     radius: 2.0.into(),
                 },
-            },
-        ));
+            })
+    };
+    let label = |t: &'static str| text(t).size(12).color(muted_color());
+    let mut source = column![
+        label("Gerät 1 → Netzwerk"),
+        style::pick(
+            list.clone(),
+            s.device.as_deref().map(|d| choice(d, sounds)),
+            |c: Choice| Message::Device(c.full),
+        )
+        .placeholder("Kein Ausgang gefunden")
+        .width(Length::Fill)
+    ]
+    .spacing(8);
+    if sending {
+        source = source.push(meter(s.level));
+    }
+    let mut choices = vec![choice(OFF, sounds)];
+    choices.extend(list);
+    source = source.push(label("Gerät 2 → Netzwerk 2")).push(
+        style::pick(
+            choices,
+            Some(choice(s.second.as_deref().unwrap_or(OFF), sounds)),
+            |c: Choice| Message::Second(c.full),
+        )
+        .width(Length::Fill),
+    );
+    if s.second_stream.is_some() {
+        source = source.push(meter(s.second_level));
+    }
+    if cfg!(target_os = "linux") {
+        source = source.push(
+            style::check(s.virtual_devices)
+                .label("Zwei virtuelle Ausgänge anlegen (Faderust-1 und -2)")
+                .size(16)
+                .text_size(12)
+                .on_toggle(Message::VirtualDevices),
+        );
     }
 
     let dot = |on: bool| {
@@ -592,13 +778,17 @@ fn view(s: &Sender) -> Element<'_, Message> {
     };
     let mut target = column![row![
         dot(!s.found.is_empty()),
-        style::pick(computers, s.computer.clone(), Message::Computer)
-            .placeholder(if s.searching {
-                "Suche …"
-            } else {
-                "Nichts gefunden"
-            })
-            .width(Length::Fill),
+        style::pick(
+            computers,
+            s.computer.as_deref().map(|c| choice(c, names)),
+            |c: Choice| Message::Computer(c.full),
+        )
+        .placeholder(if s.searching {
+            "Suche …"
+        } else {
+            "Nichts gefunden"
+        })
+        .width(Length::Fill),
         button(
             text(if s.searching { "…" } else { "Suchen" })
                 .size(13)
@@ -771,6 +961,24 @@ fn titlebar(s: &Sender) -> Element<'_, Message> {
         ..container::Style::default()
     })
     .into()
+}
+
+#[cfg(test)]
+mod name_tests {
+    #[test]
+    fn a_long_name_keeps_both_ends() {
+        let c = super::choice(
+            "Computer-Audio: Family 17h HD Audio Controller Digital Stereo (IEC958)",
+            30,
+        );
+        assert_eq!(c.shown.chars().count(), 30);
+        assert!(c.shown.starts_with("Family 17h"));
+        assert!(c.shown.ends_with("(IEC958)"));
+        assert_eq!(
+            super::choice("Computer-Audio: Headset", 30).shown,
+            "Headset"
+        );
+    }
 }
 
 #[cfg(all(test, target_os = "linux"))]

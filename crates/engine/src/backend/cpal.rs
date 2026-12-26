@@ -111,6 +111,10 @@ impl AudioBackend for CpalBackend {
             id: crate::net::ID.into(),
             name: crate::net::name(),
         });
+        list.push(DeviceInfo {
+            id: crate::net::ID_2.into(),
+            name: crate::net::name_2(),
+        });
         Ok(list)
     }
 
@@ -138,7 +142,7 @@ impl AudioBackend for CpalBackend {
                 channels: crate::soundboard::CHANNELS,
             });
         }
-        if id == crate::net::ID {
+        if crate::net::port_of(id).is_some() {
             return Ok(StreamFormat {
                 sample_rate: crate::net::RATE,
                 channels: crate::net::CHANNELS,
@@ -177,9 +181,9 @@ impl AudioBackend for CpalBackend {
             let _ = error;
             return Ok(CpalStream::Sound(crate::soundboard::open(data)));
         }
-        if id == crate::net::ID {
+        if let Some(port) = crate::net::port_of(id) {
             let _ = error;
-            return crate::net::open(data)
+            return crate::net::open(port, data)
                 .map(CpalStream::Net)
                 .map_err(BackendError);
         }
@@ -235,7 +239,9 @@ impl AudioBackend for CpalBackend {
 
     fn reports_own_end(&self, id: &str) -> bool {
         // A recording signals an error once its program quits.
-        id.starts_with(PROGRAM_PREFIX) || id == crate::soundboard::ID || id == crate::net::ID
+        id.starts_with(PROGRAM_PREFIX)
+            || id == crate::soundboard::ID
+            || crate::net::port_of(id).is_some()
     }
 }
 

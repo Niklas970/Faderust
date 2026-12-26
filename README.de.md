@@ -140,9 +140,9 @@ Hinweis: Das Kabel ist noch ein Test und auf wenig Hardware erprobt.
 
 ### Ton von einem anderen Rechner
 
-Faderust kann Ton von einem zweiten Rechner im Heimnetz (zum Beispiel ein Laptop mit Linux) als Eingang annehmen. Es nutzt das offene Format [VBAN](https://vb-audio.com/Voicemeeter/vban.htm) (UDP-Ports 6980 und 6981). Der Ton ist verschlüsselt: Das Koppeln läuft über SPAKE2 mit dem Code, jedes Paket wird mit ChaCha20-Poly1305 versiegelt.
+Faderust kann Ton von einem zweiten Rechner im Heimnetz (zum Beispiel ein Laptop mit Linux) als Eingang annehmen. Es nutzt das offene Format [VBAN](https://vb-audio.com/Voicemeeter/vban.htm) (UDP-Ports 6980, 6981 und für ein zweites Gerät 6983). Der Ton ist verschlüsselt: Das Koppeln läuft über SPAKE2 mit dem Code, jedes Paket wird mit ChaCha20-Poly1305 versiegelt.
 
-1. In Faderust **+ Eingang** → **Netzwerk (VBAN, UDP 6980)**. Beim ersten Mal fragt Windows nach der Freigabe für das Netzwerk.
+1. In Faderust **+ Eingang** → **Netzwerk (VBAN, UDP 6980)**. Für einen Sender mit zweitem Gerät zusätzlich **Netzwerk 2 (VBAN, UDP 6983)**. Beim ersten Mal fragt Windows nach der Freigabe für das Netzwerk.
 2. Unter **Einstellungen → Verbindungen** → **Ton von anderem Rechner** auf **Koppeln starten** klicken. Zwei Minuten lang erscheint ein sechsstelliger Code.
 3. Auf dem anderen Rechner `faderust-send` vom [neuesten Release](https://github.com/Niklas970/faderust/releases/latest) laden (`faderust-send-linux-x86_64` oder `faderust-send-windows-x86_64.exe`) und starten, unter Linux vorher ausführbar machen (`chmod +x faderust-send-linux-x86_64`). Es öffnet ein Fenster, findet den Faderust-PC selbst und fragt einmal nach dem Code. Wird der PC nicht gefunden, die IP-Adresse eintragen.
 4. Im Fenster wählst du die Quelle: den Ton des ganzen Rechners oder ein Mikrofon. Unter Linux braucht der Rechner-Ton `pactl` und `parec`. **Entfernen** neben einem gekoppelten Gerät in Faderust hebt die Kopplung auf.
