@@ -549,6 +549,7 @@ pub enum Edit {
     RecordOutput(usize),
     RecordStart,
     RecordStop,
+    RecordFolder,
     ReportProblem,
     InstallDeck,
     Mode(&'static str),
@@ -3320,6 +3321,11 @@ impl App {
                 }
             }
             Edit::RecordStop => self.stop_recording(),
+            Edit::RecordFolder => {
+                if let Err(e) = faderust_core::open_recordings_folder(&recordings_dir()) {
+                    self.say("info", e);
+                }
+            }
             Edit::ReportProblem => {
                 let core = Arc::clone(&self.core);
                 self.jobs.push(blocking(
@@ -3925,14 +3931,18 @@ impl App {
             None => brand.into(),
         };
         // A running recording stays in sight; a click ends it.
-        let brand: Element<'_, Message> = if self.recording.is_some() {
+        let brand: Element<'_, Message> = if let Some((recorder, _)) = &self.recording {
             row![
                 brand,
                 button(
-                    text("● Aufnahme stoppen")
-                        .size(12)
-                        .font(BOLD)
-                        .color(danger())
+                    text(format!(
+                        "{} {}",
+                        i18n::tr("● Aufnahme stoppen"),
+                        clock(recorder.elapsed())
+                    ))
+                    .size(12)
+                    .font(BOLD)
+                    .color(danger())
                 )
                 .padding([4, 10])
                 .on_press(Message::Edit(Edit::RecordStop))
@@ -5742,11 +5752,27 @@ impl App {
     }
 }
 
-/// `Music\Faderust\Faderust <output> <date and time>.wav` in the user's folder.
-fn recording_path(output: &str) -> PathBuf {
+/// A running time as `1:05` or `1:02:03`.
+fn clock(t: Duration) -> String {
+    let s = t.as_secs();
+    let (h, m, s) = (s / 3600, s / 60 % 60, s % 60);
+    if h > 0 {
+        format!("{h}:{m:02}:{s:02}")
+    } else {
+        format!("{m}:{s:02}")
+    }
+}
+
+/// `Music\Faderust` in the user's folder.
+fn recordings_dir() -> PathBuf {
     let home = std::env::var_os("USERPROFILE")
         .or_else(|| std::env::var_os("HOME"))
         .map_or_else(std::env::temp_dir, PathBuf::from);
+    home.join("Music").join("Faderust")
+}
+
+/// `Faderust <output> <date and time>.wav` in [`recordings_dir`].
+fn recording_path(output: &str) -> PathBuf {
     let name: String = output
         .chars()
         .map(|c| {
@@ -5757,7 +5783,7 @@ fn recording_path(output: &str) -> PathBuf {
             }
         })
         .collect();
-    home.join("Music").join("Faderust").join(format!(
+    recordings_dir().join(format!(
         "Faderust {name} {}.wav",
         record::now_for_file_name()
     ))
