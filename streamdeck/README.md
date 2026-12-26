@@ -17,7 +17,8 @@ Steuert Faderust vom Elgato Stream Deck. Braucht Stream Deck 7.1 oder neuer (Win
 | **Lauter / Leiser** | – | Eine Taste bewegt mehrere angehakte Streifen und Master gemeinsam; positiver Schritt lauter, negativer leiser (Standard 3 dB) |
 | **Auswählen** | – | Wählt einen Streifen oder Master aus (leuchtet, erneut drücken hebt auf); „Auswahl leeren“ hebt alle auf. „Lauter / Leiser“ mit „Auswahl verwenden“ bewegt genau diese Fader |
 | **Auswahl stumm** | – | Schaltet die mit „Auswählen“ gewählten Streifen und Master stumm oder wieder ein; leuchtet, solange alle gewählten stumm sind |
-| **Faderust-Seite** / **Zurück** | – | Öffnet eine Seite (Profil „Faderust“) für das Stream Deck mit 15 Tasten: oben Zurück, Leiser, Lauter, Auswahl stumm und Alles stumm, in der Mitte fünf Streifen und darunter zwei Master zum Auswählen, dazu Auswahl leeren. Leiser, Lauter und Stumm wirken auf die Auswahl. Beim Installieren fragt die Stream-Deck-Software, ob das Profil hinzugefügt werden soll |
+| **Pause / Weiter** | – | Pausiert oder setzt fort, was auf den gekoppelten Sendern (Netzwerk-Eingang) spielt |
+| **Faderust-Seite** / **Zurück** | – | Öffnet eine Seite (Profil „Faderust Seite“) für das Stream Deck mit 15 Tasten: oben Zurück, Leiser, Lauter, Auswahl stumm und Alles stumm, in der Mitte fünf Streifen und darunter zwei Master zum Auswählen, dazu Auswahl leeren und Pause / Weiter. Leiser, Lauter und Stumm wirken auf die Auswahl. Beim Installieren fragt die Stream-Deck-Software, ob das Profil hinzugefügt werden soll |
 
 Eingänge, Ausgänge, Presets und Geräte wählt man im Einstellungsfenster der Aktion aus Listen, die Faderust liefert. Läuft Faderust nicht, zeigt die Taste ein Warnzeichen.
 

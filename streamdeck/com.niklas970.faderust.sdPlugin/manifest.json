@@ -1,7 +1,7 @@
 {
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "Name": "Faderust",
-  "Version": "0.3.10.0",
+  "Version": "0.3.11.0",
   "Author": "Niklas970",
   "Description": "Steuert den Faderust-Mixer: Fader, Stummschalten, Presets und Windows-Standardgeräte.",
   "URL": "https://github.com/Niklas970/faderust",
@@ -264,6 +264,21 @@
           "Image": "imgs/actions/selmute/off",
           "TitleAlignment": "bottom",
           "FontSize": 11
+        }
+      ]
+    },
+    {
+      "Name": "Pause / Weiter",
+      "UUID": "com.niklas970.faderust.media",
+      "Icon": "imgs/actions/media/key",
+      "Tooltip": "Pausiert oder setzt fort, was auf den gekoppelten Sendern (Netzwerk-Eingang) spielt.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "States": [
+        {
+          "Image": "imgs/actions/media/key",
+          "TitleAlignment": "bottom"
         }
       ]
     },
