@@ -30,13 +30,36 @@ pub fn name() -> String {
     format!("Netzwerk (VBAN, UDP {PORT})")
 }
 
-/// Whether a configured input device is this one: the device lists save the
-/// name, a hand-written config may hold the id.
-pub fn is_input(device: &str) -> bool {
-    device == ID || device == name()
+/// The second network input, for a sender's second device. It is its own
+/// port, so the two streams never mix.
+pub const ID_2: &str = "net:vban2";
+
+/// The name the second input has in the device lists.
+pub fn name_2() -> String {
+    format!("Netzwerk 2 (VBAN, UDP {PORT_2})")
 }
+
 /// UDP port VBAN uses by default.
 pub const PORT: u16 = 6980;
+/// Where the second input listens (6981 is the control port).
+pub const PORT_2: u16 = 6983;
+
+/// The port of a network input, by id or by name (the device lists save the
+/// name, a hand-written config may hold the id); `None` for other devices.
+pub fn port_of(device: &str) -> Option<u16> {
+    if device == ID || device == name() {
+        Some(PORT)
+    } else if device == ID_2 || device == name_2() {
+        Some(PORT_2)
+    } else {
+        None
+    }
+}
+
+/// Whether a configured input device is one of the network inputs.
+pub fn is_input(device: &str) -> bool {
+    port_of(device).is_some()
+}
 pub const RATE: u32 = 48_000;
 pub const CHANNELS: u16 = 2;
 
@@ -268,13 +291,13 @@ fn take_step(queue: &mut VecDeque<[f32; 2]>, out: &mut [f32]) {
     queue.drain(..take);
 }
 
-/// Starts listening on [`PORT`]; `data` gets stereo audio at [`RATE`].
-/// Fails when the port is in use.
-pub fn open(mut data: InputCallback) -> Result<NetStream, String> {
+/// Starts listening on `port` ([`PORT`] or [`PORT_2`]); `data` gets stereo
+/// audio at [`RATE`]. Fails when the port is in use.
+pub fn open(port: u16, mut data: InputCallback) -> Result<NetStream, String> {
     // So that senders can find this computer, also after a restart. A failure
     // shows in the pairing window; the sound may still come from known senders.
     let _ = pair::ensure_control();
-    let socket = UdpSocket::bind(("0.0.0.0", PORT)).map_err(|e| format!("UDP {PORT}: {e}"))?;
+    let socket = UdpSocket::bind(("0.0.0.0", port)).map_err(|e| format!("UDP {port}: {e}"))?;
     socket
         .set_read_timeout(Some(Duration::from_millis(5)))
         .map_err(|e| e.to_string())?;
@@ -367,6 +390,13 @@ pub fn open(mut data: InputCallback) -> Result<NetStream, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_network_input_has_its_own_port() {
+        assert_eq!(port_of(ID), Some(PORT));
+        assert_eq!(port_of(&name_2()), Some(PORT_2));
+        assert_eq!(port_of("Microphone"), None);
+    }
 
     #[test]
     fn the_network_input_is_known_by_id_and_by_listed_name() {

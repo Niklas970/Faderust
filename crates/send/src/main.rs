@@ -19,6 +19,7 @@ mod source;
 #[allow(dead_code)]
 mod style;
 mod update;
+mod virt;
 
 use source::{open, pick, sources};
 
