@@ -86,6 +86,8 @@ enum Request {
     },
     /// Pause or resume what plays on the paired sender computers.
     MediaToggle,
+    /// Start or stop recording the chosen output (the window does it).
+    RecordToggle,
     SetDefaultDevice {
         id: String,
         #[serde(default)]
@@ -215,6 +217,8 @@ struct State {
     presets: Vec<String>,
     /// The preset the faders match right now.
     active_preset: Option<String>,
+    /// Whether an output is being recorded.
+    recording: bool,
 }
 
 impl State {
@@ -246,6 +250,7 @@ impl State {
                 .presets
                 .iter()
                 .eq(config.presets.iter().map(|p| &p.name))
+            && self.recording == crate::record::active()
             && self.active_preset.as_deref()
                 == config
                     .presets
@@ -273,6 +278,7 @@ impl State {
                 .iter()
                 .find(|p| p.gains == config.gains)
                 .map(|p| p.name.clone()),
+            recording: crate::record::active(),
         }
     }
 }
@@ -529,6 +535,10 @@ fn handle(state: &AppState, req: Request) -> Result<bool, String> {
                     name,
                 )),
             );
+            return Ok(false);
+        }
+        Request::RecordToggle => {
+            crate::record::request_toggle();
             return Ok(false);
         }
         Request::MediaToggle => {

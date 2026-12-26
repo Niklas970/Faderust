@@ -3,7 +3,7 @@
 
 Layout (5 x 3):  Zurück | Leiser | Lauter | Auswahl stumm | Alles stumm   (Leiser/Lauter/Stumm wirken auf die Auswahl)
                  Streifen 1 … 5 (auswählen)
-                 Master 1, 2 (auswählen) | Auswahl leeren | Pause / Weiter
+                 Master 1, 2 (auswählen) | Auswahl leeren | Pause / Weiter | Aufnahme
 Run: python3 scripts/profile.py
 
 The layout copies what Stream Deck 7.6 itself exports (Profiles > Export): everything lives under
@@ -43,6 +43,7 @@ for i in range(2):
     actions[f"{i},2"] = key(f"Master {i + 1}", "select", {"target": f"m{i}"}, 2)
 actions["2,2"] = key("Auswahl leeren", "select", {"target": "clear"}, 2)
 actions["3,2"] = key("Pause / Weiter", "media", title="Pause\nWeiter")
+actions["4,2"] = key("Aufnahme", "record", states=2, title="Aufnahme")
 
 actions["1,0"] = key("Leiser", "group", {"selection": True, "step": -3})
 actions["2,0"] = key("Lauter", "group", {"selection": True, "step": 3})
