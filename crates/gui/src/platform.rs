@@ -2,11 +2,27 @@
 
 use super::*;
 
-/// `Music\Faderust\Faderust <output> <date and time>.wav` in the user's folder.
-pub(crate) fn recording_path(output: &str) -> PathBuf {
+/// A running time as `1:05` or `1:02:03`.
+pub(crate) fn clock(t: std::time::Duration) -> String {
+    let s = t.as_secs();
+    let (h, m, s) = (s / 3600, s / 60 % 60, s % 60);
+    if h > 0 {
+        format!("{h}:{m:02}:{s:02}")
+    } else {
+        format!("{m}:{s:02}")
+    }
+}
+
+/// `Music\Faderust` in the user's folder.
+pub(crate) fn recordings_dir() -> PathBuf {
     let home = std::env::var_os("USERPROFILE")
         .or_else(|| std::env::var_os("HOME"))
         .map_or_else(std::env::temp_dir, PathBuf::from);
+    home.join("Music").join("Faderust")
+}
+
+/// `Faderust <output> <date and time>.wav` in [`recordings_dir`].
+pub(crate) fn recording_path(output: &str) -> PathBuf {
     let name: String = output
         .chars()
         .map(|c| {
@@ -17,7 +33,7 @@ pub(crate) fn recording_path(output: &str) -> PathBuf {
             }
         })
         .collect();
-    home.join("Music").join("Faderust").join(format!(
+    recordings_dir().join(format!(
         "Faderust {name} {}.wav",
         record::now_for_file_name()
     ))

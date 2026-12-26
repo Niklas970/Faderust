@@ -560,6 +560,7 @@ pub enum Edit {
     RecordOutput(usize),
     RecordStart,
     RecordStop,
+    RecordFolder,
     ReportProblem,
     InstallDeck,
     Mode(&'static str),

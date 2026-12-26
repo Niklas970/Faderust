@@ -397,6 +397,11 @@ impl App {
                 }
             }
             Edit::RecordStop => self.stop_recording(),
+            Edit::RecordFolder => {
+                if let Err(e) = faderust_core::open_recordings_folder(&recordings_dir()) {
+                    self.say("info", e);
+                }
+            }
             Edit::ReportProblem => {
                 let core = Arc::clone(&self.core);
                 self.jobs.push(blocking(

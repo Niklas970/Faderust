@@ -347,10 +347,14 @@ pub(super) fn settings(app: &App) -> Element<'_, Message> {
         .or(out_choices.first())
         .cloned();
     let record_row: Element<'_, Message> = match &app.recording {
-        Some((_, label)) => row![
-            text(format!("{} {label}", tr("Aufnahme läuft:")))
-                .size(13)
-                .color(danger()),
+        Some((recorder, label)) => row![
+            text(format!(
+                "{} {label} · {}",
+                tr("Aufnahme läuft:"),
+                crate::clock(recorder.elapsed())
+            ))
+            .size(13)
+            .color(danger()),
             btn("Aufnahme stoppen", edit(Edit::RecordStop), true),
         ]
         .spacing(12)
@@ -372,6 +376,7 @@ pub(super) fn settings(app: &App) -> Element<'_, Message> {
         column![
             hint("Schreibt alles, was auf einem Ausgang läuft, als WAV in den Ordner Musik → Faderust. Frag alle, bevor du Gespräche mitschneidest."),
             record_row,
+            btn("Ordner öffnen", edit(Edit::RecordFolder), false),
         ]
         .spacing(8),
     );

@@ -1,4 +1,4 @@
-//! Recording of one output's mix as a WAV file (16 bit stereo).
+//! Recording of one output's mix as a WAV file (24 bit stereo).
 //!
 //! The output callback copies its mix into a fixed ring of atomics; a writer
 //! thread empties it into the file. Nothing in the callback allocates, locks
@@ -16,8 +16,10 @@ use std::time::{Duration, Instant};
 /// Samples the ring holds: about 2.7 s of stereo at 48 kHz.
 const RING: usize = 1 << 18;
 /// A WAV file cannot pass 4 GB; stop a little before that.
-const MAX_SAMPLES: u64 = 1_750_000_000;
+const MAX_SAMPLES: u64 = 1_150_000_000;
 const NONE: usize = usize::MAX;
+/// The largest 24 bit sample.
+const FULL_SCALE: f32 = 8_388_607.0;
 
 static SAMPLES: [AtomicU32; RING] = [const { AtomicU32::new(0) }; RING];
 /// Samples written and read since the start of the program.
@@ -75,6 +77,7 @@ pub struct Recorder {
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
     path: PathBuf,
+    started: Instant,
 }
 
 impl Recorder {
@@ -106,11 +109,17 @@ impl Recorder {
             stop,
             thread: Some(thread),
             path: path.to_path_buf(),
+            started: Instant::now(),
         })
     }
 
     pub fn path(&self) -> &Path {
         &self.path
+    }
+
+    /// How long the recording has been running.
+    pub fn elapsed(&self) -> Duration {
+        self.started.elapsed()
     }
 
     /// False once the writer gave up (disk full, file too big, other rate).
@@ -144,7 +153,7 @@ fn write(file: File, stop: &AtomicBool) {
                 channels: 2,
                 // Stopped before any sound: still a valid, empty file.
                 sample_rate: if rate > 0 { rate } else { 48_000 },
-                bits_per_sample: 16,
+                bits_per_sample: 24,
                 sample_format: hound::SampleFormat::Int,
             };
             let Some(f) = file.take() else { return };
@@ -159,7 +168,7 @@ fn write(file: File, stop: &AtomicBool) {
             }
             while tail != head {
                 let v = f32::from_bits(SAMPLES[tail % RING].load(Ordering::Relaxed));
-                let v = (v.clamp(-1.0, 1.0) * 32767.0).round() as i16;
+                let v = (v.clamp(-1.0, 1.0) * FULL_SCALE).round() as i32;
                 if w.write_sample(v).is_err() {
                     return;
                 }
@@ -203,8 +212,9 @@ mod tests {
         assert!(!records(77));
         let mut wav = hound::WavReader::open(&path).unwrap();
         assert_eq!(wav.spec().sample_rate, 48_000);
-        let samples: Vec<i16> = wav.samples().map(Result::unwrap).collect();
-        assert_eq!(samples, [16384, -16384, 32767, 0]);
+        assert_eq!(wav.spec().bits_per_sample, 24);
+        let samples: Vec<i32> = wav.samples().map(Result::unwrap).collect();
+        assert_eq!(samples, [4_194_304, -4_194_304, 8_388_607, 0]);
         std::fs::remove_file(&path).unwrap();
     }
 }

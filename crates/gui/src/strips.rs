@@ -217,14 +217,18 @@ impl App {
             None => brand.into(),
         };
         // A running recording stays in sight; a click ends it.
-        let brand: Element<'_, Message> = if self.recording.is_some() {
+        let brand: Element<'_, Message> = if let Some((recorder, _)) = &self.recording {
             row![
                 brand,
                 button(
-                    text("● Aufnahme stoppen")
-                        .size(12)
-                        .font(BOLD)
-                        .color(danger())
+                    text(format!(
+                        "{} {}",
+                        i18n::tr("● Aufnahme stoppen"),
+                        clock(recorder.elapsed())
+                    ))
+                    .size(12)
+                    .font(BOLD)
+                    .color(danger())
                 )
                 .padding([4, 10])
                 .on_press(Message::Edit(Edit::RecordStop))
