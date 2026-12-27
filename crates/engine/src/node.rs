@@ -184,6 +184,7 @@ impl InputNode {
                 out[1] = r;
             }
             self.chain.process(&self.fx, block);
+            crate::mictest::push(self.link.index, self.sample_rate as u32, block);
             // Metered after the effects, so the gate shows.
             self.meter.update(block);
             peak = block

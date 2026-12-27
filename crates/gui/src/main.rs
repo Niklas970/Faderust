@@ -503,6 +503,8 @@ pub enum Edit {
     EchoFeedback(usize, f32),
     EchoMix(usize, f32),
     ResetFx(usize),
+    /// Record input `i` for a few seconds and play it back.
+    MicTest(usize),
     /// Which input lowers this one (none = off).
     DuckTrigger(usize, Option<usize>),
     DuckThreshold(usize, f32),
@@ -2987,6 +2989,7 @@ impl App {
             Edit::EqStyle(i, gains) => self.set_fx(i, |f| f.eq = gains),
             Edit::EchoFeedback(i, v) => self.set_fx(i, |f| f.echo_feedback = v),
             Edit::EchoMix(i, v) => self.set_fx(i, |f| f.echo_mix = v),
+            Edit::MicTest(i) => faderust_core::state::mic_test(i, &self.core),
             Edit::ResetFx(i) => {
                 self.set_fx(i, |f| *f = CoreFx::default().into());
                 self.set_duck(i, |d| *d = Duck::default());
