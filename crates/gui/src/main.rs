@@ -5854,6 +5854,7 @@ fn main() -> iced::Result {
         Ok(rx) => *INSTANCE.lock().unwrap_or_else(|e| e.into_inner()) = Some(rx),
         Err(()) => return Ok(()),
     }
+    faderust_core::priority::keep_full_speed();
     iced::daemon(App::new, App::update, App::view_of)
         .subscription(App::subscription)
         .theme(|app: &App, _| theme(app))

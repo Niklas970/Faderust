@@ -296,6 +296,7 @@ where
         .build_input_stream::<T, _, _>(
             config(format),
             move |samples: &[T], _| {
+                crate::priority::audio_thread();
                 if !named {
                     named = true;
                     name_audio_thread(true);
@@ -334,6 +335,7 @@ where
         .build_output_stream::<T, _, _>(
             config(format),
             move |samples: &mut [T], _| {
+                crate::priority::audio_thread();
                 if !named {
                     named = true;
                     name_audio_thread(false);
