@@ -403,6 +403,19 @@ pub fn save_preset(name: String, state: &AppState) -> Result<(), String> {
     .map(drop)
 }
 
+/// Sets or clears what loads preset `name` by itself.
+pub fn set_preset_trigger(
+    name: &str,
+    when: Option<String>,
+    state: &AppState,
+) -> Result<(), String> {
+    edit_presets(state, |c| {
+        let found = c.presets.iter_mut().find(|p| p.name == name);
+        found.map(|p| p.when = when).is_some()
+    })
+    .map(drop)
+}
+
 pub fn load_preset(name: String, state: &AppState) -> Result<(), String> {
     apply_preset(state, &name)
 }

@@ -3,6 +3,7 @@
 //! a front end offers. The front end (the app crate) implements [`Host`].
 
 pub mod audio;
+pub mod auto;
 pub mod cable;
 pub mod config;
 pub mod log;

@@ -403,6 +403,12 @@ pub struct App {
     /// Ducking per input, like `fx`.
     pub duck: Vec<Duck>,
     pub presets: Vec<String>,
+    /// What was there at the last look for presets that load by themselves;
+    /// `None` before the first look.
+    auto_seen: Option<std::collections::HashSet<String>>,
+    /// Some preset waits for a program, and some for a device.
+    auto_wants: (bool, bool),
+    auto_polling: bool,
     /// Buttons of the soundboard and the sounds decoded so far.
     pub sounds: Vec<faderust_core::config::Sound>,
     sound_cache: std::collections::HashMap<String, Arc<faderust_core::soundboard::Sample>>,
@@ -622,6 +628,8 @@ pub enum Edit {
     ExportPreset(String),
     ImportPreset,
     DeletePreset(String),
+    /// What loads a preset by itself; empty is nothing.
+    PresetTrigger(String, String),
     Soundboard(bool),
     SoundPlay(usize),
     SoundStop,
@@ -707,6 +715,9 @@ pub enum Message {
     Frame(Instant),
     /// Refreshes the list of open programs (only while "Beendete" is chosen).
     PollApps,
+    /// Time to look for programs and devices that load a preset.
+    PollAuto,
+    AutoSeen(Option<std::collections::HashSet<String>>),
     Shot(window::Screenshot),
     Id(Option<window::Id>),
     Loaded(Loaded),
@@ -1529,6 +1540,8 @@ impl App {
         self.dialog_error.clear();
         match self.dialog {
             Some(Dialog::Windows) => self.load_windows(),
+            // The choices for what loads a preset.
+            Some(Dialog::Presets) => Task::batch([self.load_apps(), self.load_devices()]),
             Some(Dialog::Apps) => {
                 self.input_devices = self.config().inputs.into_iter().map(|i| i.device).collect();
                 Task::batch([self.load_apps(), self.load_windows(), self.load_devices()])
@@ -1948,6 +1961,9 @@ impl App {
             fx: vec![],
             duck: vec![],
             presets: vec![],
+            auto_seen: None,
+            auto_wants: (false, false),
+            auto_polling: false,
             sounds: vec![],
             sound_cache: Default::default(),
             new_preset: String::new(),
@@ -2073,9 +2089,46 @@ impl App {
         self.set_look(|p| p.soundboard = on);
     }
 
+    fn config_preset_trigger(&self, name: &str) -> Option<String> {
+        let config = self.core.config.lock().unwrap_or_else(|e| e.into_inner());
+        let preset = config.presets.iter().find(|p| p.name == name)?;
+        preset.when.clone()
+    }
+
     fn refresh_presets(&mut self) {
         let cfg = self.core.config.lock().unwrap_or_else(|e| e.into_inner());
         self.presets = cfg.presets.iter().map(|p| p.name.clone()).collect();
+        let wants = |kind: &str| {
+            cfg.presets
+                .iter()
+                .any(|p| p.when.as_ref().is_some_and(|w| w.starts_with(kind)))
+        };
+        self.auto_wants = (wants("app:"), wants("device:"));
+        // Look afresh: what is already there must not count as new.
+        self.auto_seen = None;
+    }
+
+    /// Loads the preset whose program or device has just appeared.
+    fn auto_load(&mut self, now: std::collections::HashSet<String>) {
+        let Some(before) = self.auto_seen.replace(now) else {
+            return;
+        };
+        let name = {
+            let config = self.core.config.lock().unwrap_or_else(|e| e.into_inner());
+            let now = self.auto_seen.as_ref().expect("just set");
+            faderust_core::auto::fired(&config.presets, &before, now).map(str::to_owned)
+        };
+        let Some(name) = name else {
+            return;
+        };
+        faderust_core::log::write(&format!("preset loaded by itself: {name}"));
+        match faderust_core::load_preset(name.clone(), &self.core) {
+            Ok(()) => self.say(
+                "info",
+                format!("{} {name}", i18n::tr("Preset automatisch geladen:")),
+            ),
+            Err(e) => self.say("error", e),
+        }
     }
 
     /// Takes the engine's latest snapshot into the strips and outputs.
@@ -2705,6 +2758,23 @@ impl App {
                     m.cache.clear();
                     let muted = m.muted;
                     self.send(Command::SetMasterMuted(o, muted));
+                }
+            }
+            Message::PollAuto => {
+                // One look at a time, like the program list.
+                if !self.auto_polling {
+                    self.auto_polling = true;
+                    let (apps, devices) = self.auto_wants;
+                    self.jobs.push(blocking(
+                        move || faderust_core::auto::present(apps, devices),
+                        Message::AutoSeen,
+                    ));
+                }
+            }
+            Message::AutoSeen(now) => {
+                self.auto_polling = false;
+                if let Some(now) = now {
+                    self.auto_load(now);
                 }
             }
             Message::PollApps => {
@@ -3644,6 +3714,13 @@ impl App {
                     self.say("error", e);
                 }
                 self.dialog = None;
+            }
+            Edit::PresetTrigger(name, when) => {
+                let when = Some(when).filter(|w| !w.is_empty());
+                if let Err(e) = faderust_core::state::set_preset_trigger(&name, when, &self.core) {
+                    self.say("error", e);
+                }
+                self.refresh_presets();
             }
             Edit::DeletePreset(name) => {
                 if let Err(e) = faderust_core::delete_preset(name, &self.core) {
@@ -5768,9 +5845,15 @@ impl App {
         } else {
             Subscription::none()
         };
+        let auto = if self.auto_wants != (false, false) {
+            iced::time::every(Duration::from_secs(3)).map(|_| Message::PollAuto)
+        } else {
+            Subscription::none()
+        };
         Subscription::batch([
             iced::time::every(Duration::from_millis(every)).map(Message::Frame),
             poll,
+            auto,
             window::close_requests().map(Message::WindowClose),
             iced::event::listen_with(|event, _, id| match event {
                 iced::Event::Window(window::Event::Resized(size)) => {
