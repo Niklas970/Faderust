@@ -51,9 +51,20 @@ impl App {
         }
     }
 
+    /// Fills the log page with the lines that pass filter and search.
+    pub(crate) fn show_log(&mut self) {
+        let shown = self.shown_log();
+        self.log_view = iced::widget::text_editor::Content::with_text(&shown);
+    }
+
+    pub(crate) fn shown_log(&self) -> String {
+        let log = self.log_text.as_deref().unwrap_or_default();
+        logview::lines(log, self.log_filter, &self.log_search)
+    }
+
     pub(crate) fn load_log(&self) -> Task<Message> {
         blocking(
-            || faderust_core::log::tail(150),
+            || faderust_core::log::tail(usize::MAX),
             |t| Message::Loaded(Loaded::Log(t)),
         )
     }
@@ -285,8 +296,8 @@ impl App {
             }
             Loaded::Usb(s) => self.usb = Some(s),
             Loaded::Log(t) => {
-                self.log_view = iced::widget::text_editor::Content::with_text(&t);
                 self.log_text = Some(t);
+                self.show_log();
             }
             Loaded::LogAll(t) => {
                 self.jobs.push(iced::clipboard::write(t));

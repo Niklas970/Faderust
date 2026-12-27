@@ -188,6 +188,8 @@ impl App {
             dialog_error: String::new(),
             log_text: None,
             log_view: Default::default(),
+            log_filter: Default::default(),
+            log_search: String::new(),
             checks: None,
             deck: None,
             deck_error: String::new(),
@@ -753,6 +755,14 @@ impl App {
                 if !action.is_edit() {
                     self.log_view.perform(action);
                 }
+            }
+            Message::LogFilter(f) => {
+                self.log_filter = f;
+                self.show_log();
+            }
+            Message::LogSearch(t) => {
+                self.log_search = t;
+                self.show_log();
             }
             Message::Drag => {
                 if let Some(id) = self.win_id {

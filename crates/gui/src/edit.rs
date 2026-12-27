@@ -371,15 +371,16 @@ impl App {
                 }
             }
             Edit::CopyLog => {
-                if let Some(t) = &self.log_text {
-                    self.jobs.push(iced::clipboard::write(t.clone()));
+                if self.log_text.is_some() {
+                    self.jobs.push(iced::clipboard::write(self.shown_log()));
                     self.say("info", "Protokoll kopiert".into());
                 }
             }
             Edit::CopyLogAll => {
-                self.jobs.push(blocking(faderust_core::log::all, |t| {
-                    Message::Loaded(Loaded::LogAll(t))
-                }));
+                self.jobs.push(blocking(
+                    || faderust_core::log::tail(usize::MAX),
+                    |t| Message::Loaded(Loaded::LogAll(t)),
+                ));
             }
             Edit::RecordOutput(o) => self.record_output = o,
             Edit::RecordStart => {

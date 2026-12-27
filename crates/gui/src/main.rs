@@ -17,6 +17,7 @@ mod fader;
 mod files;
 mod i18n;
 mod icons;
+mod logview;
 mod media;
 mod osd;
 mod picker;
@@ -442,6 +443,9 @@ pub struct App {
     pub log_text: Option<String>,
     /// The log as a read-only editor, so parts of it can be selected and copied.
     pub log_view: iced::widget::text_editor::Content,
+    /// What the log page is narrowed to.
+    pub log_filter: logview::Filter,
+    pub log_search: String,
     pub checks: Option<Vec<Check>>,
     pub deck: Option<StreamDeckStatus>,
     pub deck_error: String,
@@ -666,6 +670,8 @@ pub enum Message {
     Drag,
     /// Selecting in the log.
     LogAction(iced::widget::text_editor::Action),
+    LogFilter(logview::Filter),
+    LogSearch(String),
     /// The window got another size (logical).
     Resized(window::Id, Size),
     Maxed(window::Id, bool),
@@ -1160,6 +1166,7 @@ fn main() -> iced::Result {
         Ok(rx) => *INSTANCE.lock().unwrap_or_else(|e| e.into_inner()) = Some(rx),
         Err(()) => return Ok(()),
     }
+    faderust_core::priority::keep_full_speed();
     iced::daemon(App::new, App::update, App::view_of)
         .subscription(App::subscription)
         .theme(|app: &App, _| theme(app))
