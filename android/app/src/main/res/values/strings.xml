@@ -25,4 +25,8 @@
     <string name="auto">Start sending when the app opens</string>
     <string name="auto_note">For phone sound Android asks for the recording permission every time.</string>
     <string name="update">Version %1$s is there: download</string>
+    <string name="mixer">Mixer of the computer</string>
+    <string name="mixer_wait">Connecting …</string>
+    <string name="mute">Mute</string>
+    <string name="muted">Muted</string>
 </resources>

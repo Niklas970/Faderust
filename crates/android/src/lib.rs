@@ -179,3 +179,23 @@ pub extern "system" fn Java_io_github_niklas970_faderust_send_Native_toggle<'l>(
         throw(&mut env, &e);
     }
 }
+
+/// Sends a mixer command and returns the strips (see `faderust_core::phone`).
+#[no_mangle]
+pub extern "system" fn Java_io_github_niklas970_faderust_send_Native_mix<'l>(
+    mut env: JNIEnv<'l>,
+    _: JClass<'l>,
+    ip: JString<'l>,
+    token: JString<'l>,
+    key: JString<'l>,
+    command: JString<'l>,
+) -> jstring {
+    let result = (|| {
+        let ip = address(&mut env, &ip)?;
+        let token = read(&mut env, &token)?;
+        let key = session::parse_key(&read(&mut env, &key)?)?;
+        let command = read(&mut env, &command)?;
+        session::mix(ip, &token, &key, &command)
+    })();
+    answer(&mut env, result)
+}

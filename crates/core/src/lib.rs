@@ -7,6 +7,7 @@ pub mod cable;
 pub mod config;
 pub mod log;
 pub mod names;
+pub mod phone;
 pub mod proc;
 pub mod remote;
 pub mod selftest;
