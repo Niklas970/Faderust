@@ -24,6 +24,10 @@ const EMIT_EVERY: Duration = Duration::from_millis(50);
 
 /// How often released outputs are checked for returning signal.
 const WAKE_EVERY: Duration = Duration::from_millis(10);
+/// How often stutters are looked for and written to the log.
+const GAPS_EVERY: Duration = Duration::from_secs(10);
+/// A lane runs dry once when its source stops; more in one window is a stutter.
+const GAPS_WORTH_LOGGING: u64 = 3;
 /// A pause this long between two rounds of the engine thread means the
 /// computer slept. Devices and recordings often stay "open" but dead after
 /// waking, so the engine is built anew. Wall clock: a monotonic clock may
@@ -352,6 +356,43 @@ impl Notices {
     }
 }
 
+/// What each lane (input to output) had counted at the last look, and when.
+struct Gaps {
+    seen: Vec<(u64, u64)>,
+    at: Instant,
+}
+
+impl Gaps {
+    fn new() -> Self {
+        Self {
+            seen: Vec::new(),
+            at: Instant::now(),
+        }
+    }
+
+    /// The log lines for lanes that stuttered since the last look. `counts`
+    /// holds (gaps, dropped frames) of every lane, inputs then outputs.
+    fn look(&mut self, counts: &[(u64, u64)], outputs: usize) -> Vec<String> {
+        if self.seen.len() != counts.len() {
+            self.seen = vec![(0, 0); counts.len()];
+        }
+        let mut lines = Vec::new();
+        for (n, (now, before)) in counts.iter().zip(&mut self.seen).enumerate() {
+            let gaps = now.0.saturating_sub(before.0);
+            let dropped = now.1.saturating_sub(before.1);
+            *before = *now;
+            if gaps >= GAPS_WORTH_LOGGING || dropped > 0 {
+                lines.push(format!(
+                    "stutter in{} -> out{}: {gaps} gaps, {dropped} frames dropped",
+                    n / outputs.max(1),
+                    n % outputs.max(1),
+                ));
+            }
+        }
+        lines
+    }
+}
+
 fn run(
     host: Arc<dyn Host>,
     config: Arc<Mutex<Config>>,
@@ -377,6 +418,7 @@ fn run(
     let mut visible = true;
     let mut dirty_since: Option<Instant> = None;
     let mut notices = Notices::default();
+    let mut gaps = Gaps::new();
     // The first connections after a (re)build are expected, not news.
     let mut quiet = true;
     // What commands did to the engine, reported with the next round of events.
@@ -629,6 +671,20 @@ fn run(
             }
             if maintained {
                 quiet = false;
+            }
+            if gaps.at.elapsed() >= GAPS_EVERY {
+                gaps.at = Instant::now();
+                let outputs = e.outputs().len();
+                let counts: Vec<(u64, u64)> = (0..e.inputs().len())
+                    .flat_map(|i| (0..outputs).map(move |o| (i, o)))
+                    .map(|(i, o)| {
+                        let s = e.lane_stats(i, o);
+                        (s.underruns.load(Relaxed), s.dropped_frames.load(Relaxed))
+                    })
+                    .collect();
+                for line in gaps.look(&counts, outputs) {
+                    log::write(&line);
+                }
             }
         }
 
@@ -1578,5 +1634,22 @@ mod tests {
         assert_eq!(step_db(-59.0, -2.0), -120.0);
         assert_eq!(step_db(-120.0, 1.0), -59.0);
         assert_eq!(step_db(-120.0, -1.0), -120.0);
+    }
+}
+
+#[cfg(test)]
+mod gap_tests {
+    use super::Gaps;
+
+    #[test]
+    fn only_new_stutters_are_written() {
+        let mut g = Gaps::new();
+        // Lane 3 of two outputs is input 1 to output 1.
+        let counts = [(1, 0), (0, 0), (0, 0), (5, 0)];
+        assert_eq!(
+            g.look(&counts, 2),
+            ["stutter in1 -> out1: 5 gaps, 0 frames dropped"]
+        );
+        assert!(g.look(&counts, 2).is_empty());
     }
 }
