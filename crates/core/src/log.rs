@@ -119,12 +119,6 @@ pub fn tail(lines: usize) -> String {
     PATH.get().map_or_else(String::new, |p| tail_of(p, lines))
 }
 
-/// The whole current log file, for copying.
-pub fn all() -> String {
-    PATH.get()
-        .map_or_else(String::new, |p| fs::read_to_string(p).unwrap_or_default())
-}
-
 fn tail_of(path: &std::path::Path, lines: usize) -> String {
     let read = |p: &std::path::Path| fs::read_to_string(p).unwrap_or_default();
     let mut all: Vec<String> = read(path).lines().map(str::to_owned).collect();

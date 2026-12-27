@@ -2011,12 +2011,16 @@ fn log(app: &App) -> Element<'_, Message> {
     // As high as the window allows, so the buttons never fall off the bottom.
     let log_height = app
         .size_keep
-        .map_or(480.0, |s| (s.height - 360.0).clamp(140.0, 520.0));
+        .map_or(390.0, |s| (s.height - 404.0).clamp(120.0, 390.0));
     let empty = match &app.log_text {
         None => Some("Lade …"),
         Some(t) if t.trim().is_empty() => Some("Noch nichts protokolliert."),
+        // Nothing passes the filter or the search.
+        Some(_) if app.log_view.text().trim().is_empty() => Some("Keine passenden Zeilen."),
         Some(_) => None,
     };
+    let filters = crate::logview::Filter::EVERY
+        .map(|f| (tr(f.label()), f == app.log_filter, Message::LogFilter(f)));
     let view: Element<'_, Message> = match empty {
         Some(t) => text(t).size(12).color(muted_color()).into(),
         None => iced::widget::text_editor(&app.log_view)
@@ -2038,7 +2042,7 @@ fn log(app: &App) -> Element<'_, Message> {
             .into(),
     };
     let body = column![
-        hint("Was Faderust zuletzt gemeldet hat. Gezeigt sind die letzten 150 Zeilen; Text lässt sich markieren und mit Strg+C kopieren. „Kopieren“ legt die gezeigten Zeilen in die Zwischenablage, „Alles kopieren“ die ganze Datei. Bei einem Fehler bitte in ein Issue einfügen."),
+        hint("Was Faderust gemeldet hat, das Neueste unten. „Kopieren“ nimmt nur die gezeigten Zeilen, „Alles kopieren“ das ganze Protokoll. Bei einem Fehler bitte in ein Issue einfügen."),
         row![
             btn("Aktualisieren", edit(Edit::Refresh), false),
             btn("Kopieren", edit(Edit::CopyLog), false),
@@ -2046,6 +2050,12 @@ fn log(app: &App) -> Element<'_, Message> {
             btn("Ordner öffnen", edit(Edit::OpenLogFolder), false),
         ]
         .spacing(8),
+        row![
+            text_input("Suchen …", &app.log_search).on_input(Message::LogSearch),
+            segmented(filters.into()),
+        ]
+        .spacing(8)
+        .align_y(Vertical::Center),
         view,
     ]
     .spacing(10);

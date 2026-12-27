@@ -17,6 +17,7 @@ mod fader;
 mod files;
 mod i18n;
 mod icons;
+mod logview;
 mod media;
 mod osd;
 mod picker;
@@ -431,6 +432,9 @@ pub struct App {
     pub log_text: Option<String>,
     /// The log as a read-only editor, so parts of it can be selected and copied.
     pub log_view: iced::widget::text_editor::Content,
+    /// What the log page is narrowed to.
+    pub log_filter: logview::Filter,
+    pub log_search: String,
     pub checks: Option<Vec<Check>>,
     pub deck: Option<StreamDeckStatus>,
     pub deck_error: String,
@@ -655,6 +659,8 @@ pub enum Message {
     Drag,
     /// Selecting in the log.
     LogAction(iced::widget::text_editor::Action),
+    LogFilter(logview::Filter),
+    LogSearch(String),
     /// The window got another size (logical).
     Resized(window::Id, Size),
     Maxed(window::Id, bool),
@@ -1480,9 +1486,20 @@ impl App {
         }
     }
 
+    /// Fills the log page with the lines that pass filter and search.
+    fn show_log(&mut self) {
+        let shown = self.shown_log();
+        self.log_view = iced::widget::text_editor::Content::with_text(&shown);
+    }
+
+    fn shown_log(&self) -> String {
+        let log = self.log_text.as_deref().unwrap_or_default();
+        logview::lines(log, self.log_filter, &self.log_search)
+    }
+
     fn load_log(&self) -> Task<Message> {
         blocking(
-            || faderust_core::log::tail(150),
+            || faderust_core::log::tail(usize::MAX),
             |t| Message::Loaded(Loaded::Log(t)),
         )
     }
@@ -1714,8 +1731,8 @@ impl App {
             }
             Loaded::Usb(s) => self.usb = Some(s),
             Loaded::Log(t) => {
-                self.log_view = iced::widget::text_editor::Content::with_text(&t);
                 self.log_text = Some(t);
+                self.show_log();
             }
             Loaded::LogAll(t) => {
                 self.jobs.push(iced::clipboard::write(t));
@@ -1954,6 +1971,8 @@ impl App {
             dialog_error: String::new(),
             log_text: None,
             log_view: Default::default(),
+            log_filter: Default::default(),
+            log_search: String::new(),
             checks: None,
             deck: None,
             deck_error: String::new(),
@@ -2519,6 +2538,14 @@ impl App {
                 if !action.is_edit() {
                     self.log_view.perform(action);
                 }
+            }
+            Message::LogFilter(f) => {
+                self.log_filter = f;
+                self.show_log();
+            }
+            Message::LogSearch(t) => {
+                self.log_search = t;
+                self.show_log();
             }
             Message::Drag => {
                 if let Some(id) = self.win_id {
@@ -3304,15 +3331,16 @@ impl App {
                 }
             }
             Edit::CopyLog => {
-                if let Some(t) = &self.log_text {
-                    self.jobs.push(iced::clipboard::write(t.clone()));
+                if self.log_text.is_some() {
+                    self.jobs.push(iced::clipboard::write(self.shown_log()));
                     self.say("info", "Protokoll kopiert".into());
                 }
             }
             Edit::CopyLogAll => {
-                self.jobs.push(blocking(faderust_core::log::all, |t| {
-                    Message::Loaded(Loaded::LogAll(t))
-                }));
+                self.jobs.push(blocking(
+                    || faderust_core::log::tail(usize::MAX),
+                    |t| Message::Loaded(Loaded::LogAll(t)),
+                ));
             }
             Edit::RecordOutput(o) => self.record_output = o,
             Edit::RecordStart => {
