@@ -1,7 +1,7 @@
 {
   "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
   "Name": "Faderust",
-  "Version": "0.3.11.0",
+  "Version": "0.3.12.0",
   "Author": "Niklas970",
   "Description": "Steuert den Faderust-Mixer: Fader, Stummschalten, Presets und Windows-Standardgeräte.",
   "URL": "https://github.com/Niklas970/faderust",
@@ -171,7 +171,7 @@
     {
       "Name": "Alles stumm",
       "UUID": "com.niklas970.faderust.panic",
-      "Icon": "imgs/actions/mute/icon",
+      "Icon": "imgs/actions/panic/list",
       "Tooltip": "Schaltet alle Ausgänge stumm oder wieder ein. Leuchtet, solange alle stumm sind.",
       "Controllers": [
         "Keypad"
@@ -191,7 +191,7 @@
     {
       "Name": "Pegel setzen",
       "UUID": "com.niklas970.faderust.level",
-      "Icon": "imgs/actions/volume/icon",
+      "Icon": "imgs/actions/level/list",
       "Tooltip": "Setzt einen Fader auf einen festen Pegel: Streifen, ein Ausgang oder ein Master.",
       "PropertyInspectorPath": "ui/level.html",
       "Controllers": [
@@ -208,7 +208,7 @@
     {
       "Name": "Lauter / Leiser",
       "UUID": "com.niklas970.faderust.group",
-      "Icon": "imgs/actions/volume/icon",
+      "Icon": "imgs/actions/group/list",
       "Tooltip": "Ändert mehrere Streifen und Master gemeinsam: lauter (positiver Schritt) oder leiser (negativ).",
       "PropertyInspectorPath": "ui/group.html",
       "Controllers": [
@@ -225,7 +225,7 @@
     {
       "Name": "Auswählen",
       "UUID": "com.niklas970.faderust.select",
-      "Icon": "imgs/actions/strip/icon",
+      "Icon": "imgs/actions/select/list",
       "Tooltip": "Wählt einen Streifen oder Master aus (leuchtet). „Lauter / Leiser“ mit „Auswahl verwenden“ bewegt dann die Auswahl.",
       "PropertyInspectorPath": "ui/select.html",
       "Controllers": [
@@ -248,7 +248,7 @@
     {
       "Name": "Auswahl stumm",
       "UUID": "com.niklas970.faderust.selmute",
-      "Icon": "imgs/actions/mute/icon",
+      "Icon": "imgs/actions/selmute/list",
       "Tooltip": "Schaltet die mit „Auswählen“ gewählten Streifen und Master stumm oder wieder ein. Leuchtet, solange alle gewählten stumm sind.",
       "Controllers": [
         "Keypad"
@@ -270,7 +270,7 @@
     {
       "Name": "Pause / Weiter",
       "UUID": "com.niklas970.faderust.media",
-      "Icon": "imgs/actions/media/key",
+      "Icon": "imgs/actions/media/list",
       "Tooltip": "Pausiert oder setzt fort, was auf den gekoppelten Sendern (Netzwerk-Eingang) spielt.",
       "Controllers": [
         "Keypad"
@@ -283,9 +283,29 @@
       ]
     },
     {
+      "Name": "Aufnahme",
+      "UUID": "com.niklas970.faderust.record",
+      "Icon": "imgs/actions/record/list",
+      "Tooltip": "Startet oder beendet die Aufnahme des in Faderust gewählten Ausgangs. Leuchtet rot, solange aufgenommen wird.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "imgs/actions/record/off",
+          "TitleAlignment": "bottom"
+        },
+        {
+          "Image": "imgs/actions/record/on",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
       "Name": "Faderust-Seite",
       "UUID": "com.niklas970.faderust.page",
-      "Icon": "imgs/actions/preset/icon",
+      "Icon": "imgs/actions/page/list",
       "Tooltip": "Öffnet die Faderust-Seite mit den wichtigen Tasten (Stream Deck mit 15 Tasten).",
       "Controllers": [
         "Keypad"
@@ -300,7 +320,7 @@
     {
       "Name": "Zurück",
       "UUID": "com.niklas970.faderust.back",
-      "Icon": "imgs/actions/preset/icon",
+      "Icon": "imgs/actions/back/list",
       "Tooltip": "Zurück zum vorherigen Profil (für die Faderust-Seite).",
       "Controllers": [
         "Keypad"

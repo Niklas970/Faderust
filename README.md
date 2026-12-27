@@ -140,9 +140,9 @@ Note: the cable is still an experiment and has been tested on little hardware.
 
 ### Audio from another computer
 
-Faderust can take sound from a second computer in your home network (a laptop on Linux, for example) as an input. It uses the open [VBAN](https://vb-audio.com/Voicemeeter/vban.htm) format (UDP ports 6980 and 6981). The sound is encrypted: pairing uses SPAKE2 with the code, and each packet is sealed with ChaCha20-Poly1305.
+Faderust can take sound from a second computer in your home network (a laptop on Linux, for example) as an input. It uses the open [VBAN](https://vb-audio.com/Voicemeeter/vban.htm) format (UDP ports 6980, 6981 and, for a second device, 6983). The sound is encrypted: pairing uses SPAKE2 with the code, and each packet is sealed with ChaCha20-Poly1305.
 
-1. In Faderust, **+ Input** → **Network (VBAN, UDP 6980)**. The first time, Windows asks to allow the network access.
+1. In Faderust, **+ Input** → **Network (VBAN, UDP 6980)**. For a sender with a second device, add **Network 2 (VBAN, UDP 6983)** too. The first time, Windows asks to allow the network access.
 2. Under **Settings → Connections** → **Sound from another computer** click **Start pairing**. A six digit code appears for two minutes.
 3. On the other computer, download `faderust-send` from the [latest release](https://github.com/Niklas970/faderust/releases/latest) (`faderust-send-linux-x86_64` or `faderust-send-windows-x86_64.exe`) and start it; on Linux make it executable first (`chmod +x faderust-send-linux-x86_64`). It opens a window, finds the Faderust PC by itself and asks for the code once. If the PC is not found, enter its IP address.
 4. In the window you choose the source: the sound of the whole computer or a microphone. On Linux the computer sound needs `pactl` and `parec`. **Remove** next to a paired device in Faderust cancels the pairing.

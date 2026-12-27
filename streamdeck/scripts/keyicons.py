@@ -8,7 +8,16 @@ LOGO=f'<svg x="5" y="5" width="15" height="15" viewBox="0 0 64 64">{_inner}</svg
 G="#5ccf6a"; OR="#e0703a"; GREY="#8a959f"
 defs='''<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e2226"/><stop offset="1" stop-color="#050607"/></linearGradient><linearGradient id="cap" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc49f"/><stop offset="1" stop-color="#c65f27"/></linearGradient><radialGradient id="glow" cx="0.5" cy="0.4" r="0.7"><stop offset="0" stop-color="COLOR" stop-opacity="0.28"/><stop offset="1" stop-color="COLOR" stop-opacity="0"/></radialGradient><linearGradient id="gG" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="64"><stop offset="0" stop-color="#8bf29a"/><stop offset="1" stop-color="#2fae45"/></linearGradient><linearGradient id="gO" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="64"><stop offset="0" stop-color="#ffaa70"/><stop offset="1" stop-color="#e0551c"/></linearGradient><linearGradient id="gX" gradientUnits="userSpaceOnUse" x1="0" y1="8" x2="0" y2="64"><stop offset="0" stop-color="#c4ced7"/><stop offset="1" stop-color="#78838d"/></linearGradient><linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.10"/><stop offset="0.5" stop-color="#fff" stop-opacity="0"/></linearGradient><filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.4" flood-color="#000" flood-opacity="0.65"/></filter></defs>'''
 LOGO_ON=True
+import os
+BARE=bool(os.environ.get("BARE"))  # BARE=1: glyphs only (no tile) for the action list
 def tile(body, glow=None, border=None, k=1.0):
+    if BARE:
+        import re as _re
+        body=_re.sub(r'<rect x="2" y="2" width="68" height="68"[^>]*/>','',body)
+        for dark in ("#2c333a","#232a30","#3a434c"): body=body.replace(dark,"#6b7680")
+        for hexc,g in ((G,'gG'),(OR,'gO'),(GREY,'gX')): body=body.replace(f'="{hexc}"',f'="url(#{g})"')
+        if k!=1.0: body=f'<g transform="translate(36 38) scale({k}) translate(-36 -36)">{body}</g>'
+        return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="3 3 66 66" width="40" height="40">{defs}{body}</svg>'
     d=defs.replace("COLOR", glow or G)
     s=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" width="144" height="144">{d}<rect width="72" height="72" fill="#000"/><rect x="2" y="2" width="68" height="68" rx="10" fill="url(#bg)"/>'
     if glow: s+='<rect x="2" y="2" width="68" height="68" rx="10" fill="url(#glow)"/>'
@@ -81,6 +90,10 @@ out["selmute-on"]=selmute(True); out["selmute-off"]=selmute(False)
 
 out["media-key"]=tile(f'<path d="M12 22.5v25a2.5 2.5 0 0 0 3.8 2.1l20-12.5a2.5 2.5 0 0 0 0-4.2l-20-12.5A2.5 2.5 0 0 0 12 22.5z" fill="{G}"/><g fill="{OR}"><rect x="42" y="20" width="8" height="30" rx="3"/><rect x="54" y="20" width="8" height="30" rx="3"/></g>',k=1.0)
 
+RED="#ff4b3e"
+out["record-off"]=tile(f'<circle cx="36" cy="34" r="19" fill="none" stroke="{GREY}" stroke-width="5"/><circle cx="36" cy="34" r="9" fill="{OR}"/>',k=1.1)
+out["record-on"]=tile(f'<rect x="2" y="2" width="68" height="68" rx="10" fill="#5a1212" opacity="0.5"/><circle cx="36" cy="34" r="20" fill="{RED}"/><circle cx="36" cy="34" r="20" fill="none" stroke="#ffb3ab" stroke-opacity="0.5" stroke-width="2"/>',RED,RED,k=1.1)
+
 # Plain variants without the logo: the plugin draws a program's own icon there.
 def plain(make):
     global LOGO_ON
@@ -91,4 +104,4 @@ out["strip-plain"]=plain(lambda: tile(fader(28,10,56,(26,G),cw=20,ch=11,w=4.4)+f
 out["volume-plain"]=plain(lambda: three((34,22,40),G,"url(#cap)"))
 out["select-plain"]=plain(lambda: pick(False,False))
 out["select-on-plain"]=plain(lambda: pick(False,True))
-for k,v in out.items(): pathlib.Path(f"icons/{k}.svg").write_text(v+"\n")
+for k,v in out.items(): pathlib.Path(f"icons/{'list-' if BARE else ''}{k}.svg").write_text(v+"\n")

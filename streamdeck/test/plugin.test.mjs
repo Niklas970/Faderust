@@ -324,6 +324,12 @@ test("media key asks Faderust to pause or resume the sender", async () => {
   assert.deepEqual(await fr.next((m) => m.type === "mediaToggle"), { type: "mediaToggle" });
 });
 
+test("record key toggles the recording", async () => {
+  appear("record", "rc", {});
+  event("keyDown", "record", "rc", {});
+  assert.deepEqual(await fr.next((m) => m.type === "recordToggle"), { type: "recordToggle" });
+});
+
 test("keys alert while Faderust is closed", async () => {
   fr.socket.close();
   await new Promise((r) => setTimeout(r, 200));

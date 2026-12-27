@@ -9,6 +9,7 @@ import { Mute } from "./actions/mute";
 import { Back, Page } from "./actions/page";
 import { Panic } from "./actions/panic";
 import { Preset } from "./actions/preset";
+import { RecordKey } from "./actions/record";
 import { Select } from "./actions/select";
 import { SelectionMute } from "./actions/selmute";
 import { Strip } from "./actions/strip";
@@ -29,6 +30,7 @@ streamDeck.actions.registerAction(new Group());
 streamDeck.actions.registerAction(new Select());
 streamDeck.actions.registerAction(new SelectionMute());
 streamDeck.actions.registerAction(new Media());
+streamDeck.actions.registerAction(new RecordKey());
 streamDeck.actions.registerAction(new Page());
 streamDeck.actions.registerAction(new Back());
 
