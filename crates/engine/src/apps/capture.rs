@@ -368,6 +368,7 @@ pub fn open(
     let spawned = std::thread::Builder::new()
         .name(format!("capture {exe}"))
         .spawn(move || {
+            crate::priority::audio_thread();
             // Counted until the clients are closed (declared first: dropped last).
             let _counted = Counted::new();
             // A panic here must not take the engine with it.

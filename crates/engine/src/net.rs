@@ -306,6 +306,7 @@ pub fn open(port: u16, mut data: InputCallback) -> Result<NetStream, String> {
     let thread = thread::Builder::new()
         .name("faderust-net".into())
         .spawn(move || {
+            crate::priority::audio_thread();
             let mut packet = [0u8; 2048];
             let mut queue: VecDeque<[f32; 2]> = VecDeque::new();
             let mut resampler = Resampler::new();
