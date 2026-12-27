@@ -52,6 +52,24 @@ pub fn records(output: usize) -> bool {
     OUTPUT.load(Ordering::Relaxed) == output
 }
 
+/// Whether any output is being recorded.
+pub fn active() -> bool {
+    OUTPUT.load(Ordering::Relaxed) != NONE
+}
+
+/// Set by the Stream Deck: start or stop the recording (the window does it).
+static TOGGLE: AtomicBool = AtomicBool::new(false);
+
+/// Asks the window to start or stop recording.
+pub fn request_toggle() {
+    TOGGLE.store(true, Ordering::Release);
+}
+
+/// Whether a start/stop was asked for since the last call.
+pub fn take_toggle() -> bool {
+    TOGGLE.swap(false, Ordering::AcqRel)
+}
+
 /// The local date and time as `2026-12-24 15-30-05`, for file names.
 #[cfg(windows)]
 pub fn now_for_file_name() -> String {

@@ -50,6 +50,8 @@ export type State = {
   masters: Gain[];
   presets: string[];
   activePreset: string | null;
+  /** An output is being recorded. */
+  recording?: boolean;
 };
 
 export type Endpoint = {
@@ -79,6 +81,7 @@ export type Request =
   | { type: "setMasterMuted"; output: number; muted: boolean }
   | { type: "loadPreset"; name: string }
   | { type: "mediaToggle" }
+  | { type: "recordToggle" }
   | { type: "setDefaultDevice"; id: string; communications: boolean };
 
 type Push =

@@ -2690,6 +2690,15 @@ impl App {
             }
             Message::Frame(now) => {
                 self.check_recording();
+                // The Stream Deck asked to start or stop recording.
+                if record::take_toggle() {
+                    let e = if self.recording.is_some() {
+                        Edit::RecordStop
+                    } else {
+                        Edit::RecordStart
+                    };
+                    self.edit(e);
+                }
                 // A sender was paired or removed: keep the list.
                 let net = faderust_core::net::pair::version();
                 if net != self.net_ver {

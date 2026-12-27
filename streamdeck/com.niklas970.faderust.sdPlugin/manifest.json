@@ -283,6 +283,26 @@
       ]
     },
     {
+      "Name": "Aufnahme",
+      "UUID": "com.niklas970.faderust.record",
+      "Icon": "imgs/actions/record/off",
+      "Tooltip": "Startet oder beendet die Aufnahme des in Faderust gewählten Ausgangs. Leuchtet rot, solange aufgenommen wird.",
+      "Controllers": [
+        "Keypad"
+      ],
+      "DisableAutomaticStates": true,
+      "States": [
+        {
+          "Image": "imgs/actions/record/off",
+          "TitleAlignment": "bottom"
+        },
+        {
+          "Image": "imgs/actions/record/on",
+          "TitleAlignment": "bottom"
+        }
+      ]
+    },
+    {
       "Name": "Faderust-Seite",
       "UUID": "com.niklas970.faderust.page",
       "Icon": "imgs/actions/preset/icon",
