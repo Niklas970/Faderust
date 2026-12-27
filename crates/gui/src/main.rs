@@ -163,6 +163,16 @@ pub struct Out {
 /// ignored, so a click in the preview changes nothing.
 pub const SAMPLE: usize = usize::MAX;
 
+/// The groups of the appearance page; a click on the preview opens one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DesignGroup {
+    Colors,
+    Strips,
+    Fader,
+    Meter,
+    Buttons,
+}
+
 impl Strip {
     /// A strip for the design preview.
     fn sample(
@@ -361,7 +371,12 @@ pub struct App {
     pub lcd_input: Option<String>,
     pub part_input: Option<(style::Part, String)>,
     /// Tab shown in the design dialog: 0 look, 1 colours, 2 general.
-    pub design_tab: u8,
+    /// The open group on the appearance page.
+    pub design_group: Option<DesignGroup>,
+    /// The single part colours are folded in until asked for.
+    pub parts_open: bool,
+    /// True while a name for an own look is typed.
+    pub profile_naming: bool,
     /// "Reset the design" was pressed once and waits for the second press.
     pub reset_armed: bool,
     /// The appearance page lists every design, not only the three basic ones.
@@ -582,7 +597,9 @@ pub enum Edit {
     ButtonRow(bool),
     SlimStrips(bool),
     ButtonLook(&'static str),
-    DesignTab(u8),
+    DesignGroup(Option<DesignGroup>),
+    PartsOpen(bool),
+    ProfileNaming(bool),
     DevicesTab(u8),
     /// Moves a strip one place left (-1) or right (1) on the desk.
     MeterLook(u8),
@@ -1896,7 +1913,9 @@ impl App {
             signal_input: None,
             lcd_input: None,
             part_input: None,
-            design_tab: 0,
+            design_group: None,
+            parts_open: false,
+            profile_naming: false,
             reset_armed: false,
             pending_add: None,
             devices_tab: if std::env::var("FADERUST_DIALOG").as_deref() == Ok("design") {
@@ -3420,9 +3439,15 @@ impl App {
             Edit::StripHead(on) => self.set_look(|p| p.strip_head = on),
             Edit::StripHistory(on) => self.set_look(|p| p.strip_history = on),
             Edit::Knobs(on) => self.set_look(|p| p.knobs = on),
-            Edit::DesignTab(t) => {
-                self.design_tab = t;
+            Edit::DesignGroup(group) => {
+                self.design_group = group;
+                self.picker = None;
                 self.reset_armed = false;
+            }
+            Edit::PartsOpen(on) => self.parts_open = on,
+            Edit::ProfileNaming(on) => {
+                self.profile_naming = on;
+                self.profile_name.clear();
             }
             Edit::Style(n) => {
                 self.part_input = None;
@@ -3441,7 +3466,7 @@ impl App {
             }
             Edit::DevicesTab(t) => {
                 self.devices_tab = t;
-                self.design_tab = 0;
+                self.profile_naming = false;
                 self.reset_armed = false;
             }
             Edit::AllDesigns(on) => self.all_designs = on,
@@ -3465,6 +3490,7 @@ impl App {
                         p.profiles.insert(name, json);
                     });
                     self.profile_name.clear();
+                    self.profile_naming = false;
                 }
             }
             Edit::ProfileLoad(name) => {
@@ -4731,11 +4757,15 @@ impl App {
         };
         let card = self.card_tint(
             column![
-                self.strip_name(s, i),
-                top,
-                fader,
-                self.value_line(s.db, s.muted, remote, narrow, i != SAMPLE),
-                bottom,
+                self.pick(i, DesignGroup::Strips, self.strip_name(s, i)),
+                self.pick(i, DesignGroup::Buttons, top),
+                self.pick_fader(i, narrow, fader),
+                self.pick(
+                    i,
+                    DesignGroup::Fader,
+                    self.value_line(s.db, s.muted, remote, narrow, i != SAMPLE)
+                ),
+                self.pick(i, DesignGroup::Buttons, bottom),
             ]
             .spacing(8)
             .align_x(Horizontal::Center)
@@ -4756,6 +4786,62 @@ impl App {
         }
         iced::widget::mouse_area(card)
             .on_enter(Message::DragOver(i))
+            .into()
+    }
+
+    /// In the design preview a click on a part opens its options.
+    fn pick<'a>(
+        &self,
+        i: usize,
+        group: DesignGroup,
+        part: impl Into<Element<'a, Message>>,
+    ) -> Element<'a, Message> {
+        let part = part.into();
+        if i != SAMPLE {
+            return part;
+        }
+        iced::widget::stack![part, self.pick_area(group)].into()
+    }
+
+    /// The same for the fader canvas, where the meter lies right of the track.
+    fn pick_fader<'a>(
+        &self,
+        i: usize,
+        narrow: bool,
+        canvas: impl Into<Element<'a, Message>>,
+    ) -> Element<'a, Message> {
+        let canvas = canvas.into();
+        if i != SAMPLE {
+            return canvas;
+        }
+        let track = if narrow { 82.0 } else { 107.0 };
+        iced::widget::stack![
+            canvas,
+            row![
+                container(self.pick_area(DesignGroup::Fader)).width(track),
+                self.pick_area(DesignGroup::Meter),
+            ]
+            .height(Length::Fill)
+        ]
+        .into()
+    }
+
+    /// An invisible button over a part; framed while its group is open.
+    fn pick_area(&self, group: DesignGroup) -> Element<'static, Message> {
+        let open = self.design_group == Some(group);
+        let frame = container(space().width(Length::Fill).height(Length::Fill)).style(move |_| {
+            container::Style {
+                border: Border {
+                    color: if open { accent() } else { Color::TRANSPARENT },
+                    width: 1.5,
+                    radius: 5.0.into(),
+                },
+                ..container::Style::default()
+            }
+        });
+        iced::widget::mouse_area(frame)
+            .on_press(Message::Edit(Edit::DesignGroup(Some(group))))
+            .interaction(iced::mouse::Interaction::Pointer)
             .into()
     }
 
@@ -4837,41 +4923,49 @@ impl App {
         .width(Length::Fill);
         self.card(
             column![
-                head,
+                self.pick(o, DesignGroup::Strips, head),
                 if self.slim() {
                     Element::from(space().height(0))
                 } else {
                     Self::note(o, &m.note, m.note_on)
                 },
                 tag,
-                fader,
-                self.value_line(m.db, m.muted, false, self.slim(), false),
-                if self.prefs.button_row && !self.is_mini() {
-                    // Same height as the one-row keys of the strips.
-                    Element::from(
-                        button(Self::key_icon(
-                            icons::Glyph::Mute,
-                            if m.muted {
-                                Look::Danger
-                            } else {
-                                Look::Secondary
-                            },
-                        ))
-                        .width(Length::Fill)
-                        .height(28)
-                        .padding(0)
-                        .on_press(Message::MasterMute(o))
-                        .style(mute_style(m.muted)),
-                    )
-                } else {
-                    column![
-                        Self::mute_button(m.muted, Message::MasterMute(o), "MUTE"),
-                        space().height(if self.is_mini() { 0 } else { 24 }),
-                    ]
-                    .spacing(8)
-                    .align_x(Horizontal::Center)
-                    .into()
-                },
+                self.pick_fader(o, self.slim(), fader),
+                self.pick(
+                    o,
+                    DesignGroup::Fader,
+                    self.value_line(m.db, m.muted, false, self.slim(), false)
+                ),
+                self.pick(
+                    o,
+                    DesignGroup::Buttons,
+                    if self.prefs.button_row && !self.is_mini() {
+                        // Same height as the one-row keys of the strips.
+                        Element::from(
+                            button(Self::key_icon(
+                                icons::Glyph::Mute,
+                                if m.muted {
+                                    Look::Danger
+                                } else {
+                                    Look::Secondary
+                                },
+                            ))
+                            .width(Length::Fill)
+                            .height(28)
+                            .padding(0)
+                            .on_press(Message::MasterMute(o))
+                            .style(mute_style(m.muted)),
+                        )
+                    } else {
+                        column![
+                            Self::mute_button(m.muted, Message::MasterMute(o), "MUTE"),
+                            space().height(if self.is_mini() { 0 } else { 24 }),
+                        ]
+                        .spacing(8)
+                        .align_x(Horizontal::Center)
+                        .into()
+                    }
+                ),
             ]
             .spacing(8)
             .align_x(Horizontal::Center)

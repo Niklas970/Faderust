@@ -1368,6 +1368,12 @@ fn appearance(app: &App) -> Element<'_, Message> {
                 app.prefs.readout_display,
                 |v| edit(Edit::ReadoutDisplay(v)),
             ),
+            opt(
+                "dB-Zahl unter dem Fader ausblenden",
+                "Der Wert steht schon in der Kappe, die Zeile wird frei.",
+                app.prefs.hide_readout,
+                |v| edit(Edit::HideReadout(v)),
+            ),
         ]),
     );
     let form = if app.prefs.meter_line {
@@ -1430,31 +1436,8 @@ fn appearance(app: &App) -> Element<'_, Message> {
             |v| edit(Edit::Knobs(v)),
         )]),
     );
-    let space_save_card = card(
-        "Platz sparen",
-        opts(vec![
-            opt(
-                "dB-Zahl unter dem Fader ausblenden",
-                "Der Wert steht schon in der Kappe, die Zeile wird frei.",
-                app.prefs.hide_readout,
-                |v| edit(Edit::HideReadout(v)),
-            ),
-            opt(
-                "Mute, Effekte und Echo in einer Reihe",
-                "Drei kleine Tasten nebeneinander statt untereinander.",
-                app.prefs.button_row,
-                |v| edit(Edit::ButtonRow(v)),
-            ),
-            opt(
-                "Schmale Ausgänge und Geräte",
-                "So schmal wie die Programme: mehr Programme auf einmal sichtbar.",
-                app.prefs.slim_strips,
-                |v| edit(Edit::SlimStrips(v)),
-            ),
-        ]),
-    );
     let head_card = card(
-        "Streifen und Leiste",
+        "Streifenkopf und Aufbau",
         opts(vec![
             opt(
                 "Streifenkopf mit Symbol",
@@ -1469,12 +1452,6 @@ fn appearance(app: &App) -> Element<'_, Message> {
                 |v| edit(Edit::StripHistory(v)),
             ),
             opt(
-                "Echo-Taste auf jedem Streifen",
-                "Schaltet den Echo-Effekt direkt am Streifen.",
-                app.prefs.echo_button,
-                |v| edit(Edit::EchoButton(v)),
-            ),
-            opt(
                 "Eigene Farbe pro Streifen",
                 "Jeder Streifen bekommt seinen eigenen Farbton.",
                 app.prefs.strip_colors,
@@ -1485,6 +1462,29 @@ fn appearance(app: &App) -> Element<'_, Message> {
                 "Die Streifen wirken wie Platten mit Schatten.",
                 app.prefs.relief,
                 |v| edit(Edit::Relief(v)),
+            ),
+            opt(
+                "Schmale Ausgänge und Geräte",
+                "So schmal wie die Programme: mehr Programme auf einmal sichtbar.",
+                app.prefs.slim_strips,
+                |v| edit(Edit::SlimStrips(v)),
+            ),
+        ]),
+    );
+    let keys_card = card(
+        "Tasten",
+        opts(vec![
+            opt(
+                "Mute, Effekte und Echo in einer Reihe",
+                "Drei kleine Tasten nebeneinander statt untereinander.",
+                app.prefs.button_row,
+                |v| edit(Edit::ButtonRow(v)),
+            ),
+            opt(
+                "Echo-Taste auf jedem Streifen",
+                "Schaltet den Echo-Effekt direkt am Streifen.",
+                app.prefs.echo_button,
+                |v| edit(Edit::EchoButton(v)),
             ),
         ]),
     );
@@ -1533,42 +1533,117 @@ fn appearance(app: &App) -> Element<'_, Message> {
         ]
         .spacing(8),
     );
-    let profile_rows = app
+    let styles = ["Schlicht", "Studio", "Kompakt"]
+        .iter()
+        .zip(0u8..)
+        .map(|(name, n)| {
+            let mut with = app.prefs.clone();
+            with.apply_style(n);
+            let on = with.design_json() == app.prefs.design_json();
+            style_tile(n, name, on)
+        });
+    // Own looks stand next to the built-in ones.
+    let now = app.prefs.design_json();
+    let own = app
         .prefs
         .profiles
-        .keys()
-        .fold(column![].spacing(6), |col, name| {
-            col.push(
-                row![
-                    button(
-                        text(name.clone())
-                            .size(13)
-                            .color(look_text(Look::Secondary))
-                    )
-                    .width(Length::Fill)
-                    .padding([6, 12])
-                    .on_press(edit(Edit::ProfileLoad(name.clone())))
-                    .style(flat(Look::Secondary)),
-                    button(
-                        text("✕")
-                            .size(12)
-                            .color(look_text(Look::Secondary))
-                            .center()
-                    )
-                    .width(28)
-                    .padding([6, 0])
-                    .on_press(edit(Edit::ProfileDelete(name.clone())))
-                    .style(flat(Look::Secondary)),
-                ]
-                .spacing(6),
-            )
-        });
-    let mut save = text_input("Name", &app.profile_name)
-        .on_input(|t| edit(Edit::ProfileName(t)))
-        .width(Length::Fill);
-    if !app.profile_name.trim().is_empty() {
-        save = save.on_submit(edit(Edit::ProfileSave));
+        .iter()
+        .map(|(name, json)| own_tile(name, *json == now));
+    let add = tile(
+        container(text("+").size(24).color(muted_color()))
+            .center_x(Length::Fill)
+            .center_y(38)
+            .into(),
+        "Look speichern",
+        app.profile_naming,
+        edit(Edit::ProfileNaming(!app.profile_naming)),
+    );
+    let mut looks: Vec<Element<'_, Message>> = styles.chain(own).collect();
+    looks.push(add);
+    let mut look_rows = column![].spacing(10);
+    while !looks.is_empty() {
+        let rest = looks.split_off(looks.len().min(7));
+        look_rows = look_rows.push(row(looks).spacing(10));
+        looks = rest;
     }
+    if app.profile_naming {
+        let mut save = text_input("Name", &app.profile_name)
+            .on_input(|t| edit(Edit::ProfileName(t)))
+            .width(Length::Fixed(260.0));
+        let ready = !app.profile_name.trim().is_empty();
+        if ready {
+            save = save.on_submit(edit(Edit::ProfileSave));
+        }
+        look_rows = look_rows.push(
+            row![
+                save,
+                if ready {
+                    btn(tr("Speichern"), edit(Edit::ProfileSave), true)
+                } else {
+                    Element::from(text(tr("Speichern")).size(13).color(muted_color()))
+                },
+                btn("Abbrechen", edit(Edit::ProfileNaming(false)), false),
+            ]
+            .spacing(8)
+            .align_y(Vertical::Center),
+        );
+    }
+    let more: Element<'_, Message> = if basic {
+        link(
+            if all { "Weniger" } else { "Weitere ›" },
+            edit(Edit::AllDesigns(!all)),
+        )
+    } else {
+        space().height(0).into()
+    };
+    let design_card = card("Design", column![tiles, more].spacing(10));
+    let parts: Element<'_, Message> = if app.parts_open {
+        column![
+            link("Farben einzeln ‹", edit(Edit::PartsOpen(false))),
+            parts_card
+        ]
+        .spacing(8)
+        .into()
+    } else {
+        link("Farben einzeln ›", edit(Edit::PartsOpen(true)))
+    };
+    use crate::DesignGroup as G;
+    let groups = column![
+        design_group(
+            app,
+            G::Colors,
+            "Design und Farben",
+            vec![design_card, accent_card, signal_card, lcd_card, parts]
+        ),
+        design_group(
+            app,
+            G::Strips,
+            "Streifen",
+            vec![head_card, edge_card, space_card]
+        ),
+        design_group(app, G::Fader, "Fader", vec![fader_card]),
+        design_group(
+            app,
+            G::Meter,
+            "Pegel",
+            vec![meter_card, both_card, matrix_card]
+        ),
+        design_group(
+            app,
+            G::Buttons,
+            "Knöpfe und Regler",
+            vec![button_card, keys_card, matrix_fx_card]
+        ),
+    ]
+    .spacing(8);
+    let preview_card = card(
+        "Vorschau",
+        column![
+            container(app.preview()).center_x(Length::Fill),
+            hint("Klick in die Vorschau, um die passenden Einstellungen zu öffnen."),
+        ]
+        .spacing(8),
+    );
     let reset: Element<'_, Message> = if app.reset_armed {
         row![
             btn("Wirklich zurücksetzen", edit(Edit::ResetDesign), true),
@@ -1583,132 +1658,97 @@ fn appearance(app: &App) -> Element<'_, Message> {
             false,
         )
     };
-    let profile_card = card(
-        "Profile",
-        column![
-            hint("Speichert das ganze Design unter einem Namen. Ein Klick lädt es wieder."),
-            profile_rows,
-            row![
-                save,
-                if app.profile_name.trim().is_empty() {
-                    Element::from(text(tr("Speichern")).size(13).color(muted_color()))
-                } else {
-                    btn(tr("Speichern"), edit(Edit::ProfileSave), true)
-                },
-            ]
-            .spacing(8)
-            .align_y(Vertical::Center),
-            reset,
-        ]
-        .spacing(8),
-    );
-    let preview_card = card(
-        "Vorschau",
-        column![
-            container(app.preview()).center_x(Length::Fill),
-            hint("Zeigt jede Änderung sofort: Probier die Schalter einfach aus."),
-        ]
-        .spacing(8),
-    );
-    if app.design_tab == 0 {
-        let styles = ["Schlicht", "Studio", "Kompakt"].iter().zip(0u8..).fold(
-            row![].spacing(10),
-            |r, (name, n)| {
-                let mut with = app.prefs.clone();
-                with.apply_style(n);
-                let on = with.design_json() == app.prefs.design_json();
-                r.push(style_tile(n, name, on))
-            },
-        );
-        let more: Element<'_, Message> = if basic {
-            link(
-                if all { "Weniger" } else { "Weitere ›" },
-                edit(Edit::AllDesigns(!all)),
-            )
-        } else {
-            space().height(0).into()
-        };
-        let colors = ACCENTS.iter().fold(row![].spacing(10), |r, (_, _, hex)| {
-            r.push(swatch(
-                hex,
-                accent_now.eq_ignore_ascii_case(hex),
-                edit(Edit::Accent((*hex).into())),
-            ))
-        });
-        return column![
-            section_title("Design"),
-            tiles,
-            more,
-            space().height(8),
-            section_title("Stil"),
-            styles,
-            space().height(8),
-            section_title("Farbe"),
-            colors,
-            space().height(8),
-            line(),
-            setting_row(
-                "Ansicht",
-                segmented(vec![
-                    (
-                        "Pult".into(),
-                        matches!(app.view, crate::View::Desk),
-                        Message::SetView(crate::View::Desk),
-                    ),
-                    (
-                        "Matrix".into(),
-                        matches!(app.view, crate::View::Matrix),
-                        Message::SetView(crate::View::Matrix),
-                    ),
-                ]),
-            ),
-            line(),
-            setting_row(
-                "Sprache",
-                segmented(vec![
-                    ("Deutsch".into(), lang_now == "de", edit(Edit::Lang("de"))),
-                    ("English".into(), lang_now == "en", edit(Edit::Lang("en"))),
-                ]),
-            ),
-            line(),
-            setting_row("Anpassen", btn("Öffnen ›", edit(Edit::DesignTab(1)), false)),
-        ]
-        .spacing(10)
-        .max_width(620)
-        .into();
-    }
-    let tab = app.design_tab;
-    let tabs = segmented(vec![
-        ("Pult".into(), tab == 1, edit(Edit::DesignTab(1))),
-        ("Matrix".into(), tab == 2, edit(Edit::DesignTab(2))),
-        ("Farben".into(), tab == 3, edit(Edit::DesignTab(3))),
-        ("Mehr".into(), tab == 4, edit(Edit::DesignTab(4))),
-    ]);
-    // One column of cards beside the preview.
-    let content: Element<'_, Message> = match tab {
-        1 => column![
-            space_save_card,
-            head_card,
-            edge_card,
-            fader_card,
-            meter_card
-        ],
-        2 => column![matrix_card, matrix_fx_card],
-        3 => column![accent_card, signal_card, lcd_card, parts_card],
-        _ => column![button_card, space_card, both_card, profile_card],
-    }
-    .spacing(12)
-    .into();
     column![
-        link("‹ Aussehen", edit(Edit::DesignTab(0))),
+        section_title("Looks"),
+        look_rows,
         row![
             container(preview_card).width(Length::Fixed(490.0)),
-            column![tabs, content].spacing(12).width(Length::Fill),
+            groups.width(Length::Fill),
         ]
         .spacing(12)
         .align_y(Vertical::Top),
+        line(),
+        setting_row(
+            "Ansicht",
+            segmented(vec![
+                (
+                    "Pult".into(),
+                    matches!(app.view, crate::View::Desk),
+                    Message::SetView(crate::View::Desk),
+                ),
+                (
+                    "Matrix".into(),
+                    matches!(app.view, crate::View::Matrix),
+                    Message::SetView(crate::View::Matrix),
+                ),
+            ]),
+        ),
+        line(),
+        setting_row(
+            "Sprache",
+            segmented(vec![
+                ("Deutsch".into(), lang_now == "de", edit(Edit::Lang("de"))),
+                ("English".into(), lang_now == "en", edit(Edit::Lang("en"))),
+            ]),
+        ),
+        line(),
+        reset,
     ]
     .spacing(10)
+    .into()
+}
+
+/// One foldable group of the appearance page.
+fn design_group<'a>(
+    app: &App,
+    g: crate::DesignGroup,
+    name: &str,
+    body: Vec<Element<'a, Message>>,
+) -> Element<'a, Message> {
+    let open = app.design_group == Some(g);
+    let head = button(
+        row![
+            text(tr(name)).size(14).font(BOLD).color(text_color()),
+            space().width(Length::Fill),
+            text(if open { "▾" } else { "▸" })
+                .size(14)
+                .color(muted_color()),
+        ]
+        .align_y(Vertical::Center),
+    )
+    .width(Length::Fill)
+    .padding([10, 14])
+    .on_press(edit(Edit::DesignGroup((!open).then_some(g))))
+    .style(flat(Look::Secondary));
+    let mut col = column![head].spacing(8);
+    if open {
+        for item in body {
+            col = col.push(item);
+        }
+    }
+    col.into()
+}
+
+/// A saved look with a small button to delete it.
+fn own_tile(name: &str, on: bool) -> Element<'static, Message> {
+    let picture = container(text("★").size(20).color(accent_light()))
+        .center_x(Length::Fill)
+        .center_y(38);
+    let delete = button(text("✕").size(11).color(muted_color()))
+        .padding([2, 6])
+        .on_press(edit(Edit::ProfileDelete(name.to_string())))
+        .style(|_, _| button::Style::default());
+    iced::widget::stack![
+        tile(
+            picture.into(),
+            name.to_string(),
+            on,
+            edit(Edit::ProfileLoad(name.to_string()))
+        ),
+        container(delete)
+            .width(Length::Fixed(TILE_W))
+            .align_x(Horizontal::Right),
+    ]
     .into()
 }
 
@@ -1783,7 +1823,7 @@ fn style_tile(n: u8, name: &'static str, on: bool) -> Element<'static, Message> 
 /// The frame the design and style pictures share.
 fn tile(
     picture: Element<'static, Message>,
-    name: &'static str,
+    name: impl Into<String>,
     on: bool,
     msg: Message,
 ) -> Element<'static, Message> {
