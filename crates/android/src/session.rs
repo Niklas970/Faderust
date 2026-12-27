@@ -6,6 +6,7 @@ use std::net::{IpAddr, SocketAddr, UdpSocket};
 use std::time::{Duration, Instant};
 
 use faderust_engine::net::media::{self, Cmd, To};
+use faderust_engine::net::mixer;
 use faderust_engine::net::pair::CONTROL_PORT;
 use faderust_engine::net::{encode, replay, secure, MAX_PACKET_FRAMES, PORT};
 
@@ -119,6 +120,28 @@ pub fn toggle(faderust: IpAddr, token: &str, key: &[u8; 32]) -> Result<(), Strin
         .send_to(msg.as_bytes(), (faderust, CONTROL_PORT))
         .map_err(|e| e.to_string())?;
     Ok(())
+}
+
+/// Sends a mixer request and waits for the answer.
+pub fn mix(faderust: IpAddr, token: &str, key: &[u8; 32], command: &str) -> Result<String, String> {
+    let at = mixer::now_ms();
+    let msg = mixer::request(token, key, command, at).ok_or("cannot encrypt")?;
+    let socket = UdpSocket::bind("0.0.0.0:0").map_err(|e| e.to_string())?;
+    socket
+        .set_read_timeout(Some(Duration::from_secs(1)))
+        .map_err(|e| e.to_string())?;
+    socket
+        .send_to(msg.as_bytes(), (faderust, CONTROL_PORT))
+        .map_err(|e| e.to_string())?;
+    let mut buf = [0u8; 8192];
+    let (n, from) = socket
+        .recv_from(&mut buf)
+        .map_err(|_| "no answer from Faderust (is it up to date?)".to_string())?;
+    std::str::from_utf8(&buf[..n])
+        .ok()
+        .filter(|_| from.ip() == faderust)
+        .and_then(|reply| mixer::open_reply(key, reply, at))
+        .ok_or_else(|| "the answer could not be read".to_string())
 }
 
 #[cfg(test)]

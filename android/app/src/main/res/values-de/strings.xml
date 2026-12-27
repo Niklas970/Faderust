@@ -24,4 +24,8 @@
     <string name="auto">Beim Öffnen sofort senden</string>
     <string name="auto_note">Beim Handy-Ton fragt Android jedes Mal nach der Aufnahme-Erlaubnis.</string>
     <string name="update">Version %1$s ist da: laden</string>
+    <string name="mixer">Mixer am Computer</string>
+    <string name="mixer_wait">Verbinde …</string>
+    <string name="mute">Stumm</string>
+    <string name="muted">Ist stumm</string>
 </resources>

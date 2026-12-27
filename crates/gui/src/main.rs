@@ -1769,6 +1769,11 @@ impl App {
                 .name("faderust-media".into())
                 .spawn(move || media::command(cmd));
         });
+        // A paired phone can show and move the faders.
+        let mixer = Arc::clone(&core);
+        faderust_core::net::pair::set_mix_handler(move |request| {
+            faderust_core::phone::handle(&mixer, request)
+        });
         faderust_core::net::pair::set_computer(
             &std::env::var("COMPUTERNAME")
                 .or_else(|_| std::env::var("HOSTNAME"))

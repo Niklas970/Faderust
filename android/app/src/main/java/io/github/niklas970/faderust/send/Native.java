@@ -23,5 +23,8 @@ final class Native {
 
     static native void toggle(String ip, String token, String key) throws IOException;
 
+    /** Sends a mixer command; one line per strip: kind, number, dB, muted, name. */
+    static native String mix(String ip, String token, String key, String command) throws IOException;
+
     private Native() {}
 }

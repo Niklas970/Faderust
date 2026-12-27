@@ -25,6 +25,7 @@ use std::time::{Duration, Instant};
 use spake2::{Ed25519Group, Identity, Password, Spake2};
 
 use super::media::{self, Cmd, To};
+use super::mixer;
 use super::secure;
 
 /// UDP port of the control socket (the audio uses [`super::PORT`]).
@@ -48,6 +49,8 @@ struct Entry {
     listen_seen: u64,
     /// Time of the newest media command accepted from it.
     media_seen: u64,
+    /// Time of the newest mixer request accepted from it.
+    mix_seen: u64,
 }
 
 /// A key exchange that has answered and waits for the confirmation.
@@ -111,6 +114,7 @@ pub fn load(list: Vec<(String, String, String)>) {
                 listener: None,
                 listen_seen: 0,
                 media_seen: 0,
+                mix_seen: 0,
             })
         })
         .collect();
@@ -152,6 +156,28 @@ static MEDIA_HANDLER: Mutex<Option<MediaHandler>> = Mutex::new(None);
 /// handler runs on the control thread: keep it short.
 pub fn set_media_handler(handler: impl Fn(Cmd) + Send + Sync + 'static) {
     *MEDIA_HANDLER.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(handler));
+}
+
+type MixHandler = Arc<dyn Fn(&str) -> String + Send + Sync>;
+static MIX_HANDLER: Mutex<Option<MixHandler>> = Mutex::new(None);
+
+/// What answers the mixer requests of paired senders (see [`super::mixer`]).
+/// The handler runs on the control thread: keep it short.
+pub fn set_mix_handler(handler: impl Fn(&str) -> String + Send + Sync + 'static) {
+    *MIX_HANDLER.lock().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(handler));
+}
+
+/// A mixer request from a paired sender; strangers get no answer.
+fn mix_request(s: &mut State, rest: &str) -> Option<String> {
+    let (token, hex) = rest.split_once(' ')?;
+    let handler = MIX_HANDLER
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()?;
+    let entry = s.paired.iter_mut().find(|e| e.token == token)?;
+    let key = entry.key;
+    let (at, command) = mixer::open_request(&key, hex, &mut entry.mix_seen, mixer::now_ms())?;
+    mixer::reply(token, &key, at, &handler(&command))
 }
 
 /// How long an announcement of the sender counts.
@@ -309,6 +335,9 @@ fn answer(s: &mut State, msg: &str) -> Option<String> {
     if rest == "HELLO" {
         return Some(format!("{MAGIC} HERE {}", s.computer));
     }
+    if let Some(r) = rest.strip_prefix("MIX ") {
+        return mix_request(s, r);
+    }
     if let Some(r) = rest.strip_prefix("MEDIA ") {
         return media_request(s, r);
     }
@@ -378,6 +407,7 @@ fn answer(s: &mut State, msg: &str) -> Option<String> {
             listener: None,
             listen_seen: 0,
             media_seen: 0,
+            mix_seen: 0,
         });
         s.code = None;
         VERSION.fetch_add(1, SeqCst);
@@ -526,6 +556,24 @@ mod tests {
         let token = random_token().unwrap();
         assert_eq!(token.len(), 12);
         assert_ne!(token, random_token().unwrap());
+    }
+
+    #[test]
+    fn only_a_paired_phone_gets_the_mixer() {
+        set_mix_handler(|command| format!("did {command}"));
+        let mut s = fresh(Some("123456"));
+        let (token, key) = pair_as(&mut s, "123456", "Handy").unwrap();
+        let at = mixer::now_ms();
+        let msg = mixer::request(&token, &key, "GET", at).unwrap();
+        let reply = answer(&mut s, &msg).unwrap();
+        assert_eq!(
+            mixer::open_reply(&key, &reply, at),
+            Some("did GET".to_string())
+        );
+        // A repeat and a stranger get nothing.
+        assert_eq!(answer(&mut s, &msg), None);
+        let stranger = mixer::request("nobody", &key, "GET", at + 1).unwrap();
+        assert_eq!(answer(&mut s, &stranger), None);
     }
 
     #[test]

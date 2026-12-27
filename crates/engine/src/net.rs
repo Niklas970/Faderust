@@ -18,6 +18,7 @@ use std::time::{Duration, Instant};
 use crate::backend::InputCallback;
 
 pub mod media;
+pub mod mixer;
 pub mod pair;
 pub mod replay;
 pub mod secure;

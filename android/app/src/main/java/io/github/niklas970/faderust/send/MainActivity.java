@@ -61,6 +61,7 @@ public class MainActivity extends Activity {
     private Button micSource;
     private LevelView meter;
     private Button update;
+    private Mixer mixer;
     private String download;
 
     private final Runnable refresh = new Runnable() {
@@ -113,6 +114,12 @@ public class MainActivity extends Activity {
         send.addView(startStop);
         send.addView(button(getString(R.string.toggle), false, v -> toggle()));
         sendingView.addView(send);
+
+        LinearLayout mixerCard = card();
+        mixer = new Mixer(this, network, ui);
+        mixerCard.addView(button(getString(R.string.mixer), false, v -> mixer.toggle()));
+        mixerCard.addView(mixer.view);
+        sendingView.addView(mixerCard);
 
         LinearLayout settings = card();
         CheckBox auto = new CheckBox(this);
@@ -174,6 +181,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         ui.removeCallbacks(refresh);
+        mixer.close();
         super.onPause();
     }
 
@@ -352,6 +360,7 @@ public class MainActivity extends Activity {
     private void forget() {
         stopService(new Intent(this, CaptureService.class));
         Pairing.forget(this);
+        mixer.close();
         CaptureService.error = null;
         say("");
     }
