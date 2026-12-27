@@ -1,7 +1,7 @@
 ## What's new in 0.8.12
 
 - **Recording:** save what an output plays as a WAV file (24 bit), with running time and "Open folder".
-- **Stream Deck plugin 0.3.12:** new "Faderust" page, keys for pause / play and recording (start / stop), larger icons and uniform symbols in the action list. After updating the plugin, delete the old "Faderust" page on your Stream Deck.
+- **Stream Deck plugin 0.3.12:** new "Faderust Seite" page, keys for pause / play and recording (start / stop), larger icons and uniform symbols in the action list. After updating the plugin, delete the old "Faderust" page on your Stream Deck.
 - **One settings window** instead of "Devices" and "Design", much simpler.
 - **Desk:** clearer symbols on the strips, pause / play on the network strip, **+ Input** and **+ Output**.
 - **Tray menu:** mute inputs and load presets.
@@ -28,7 +28,7 @@ All features and a guide are in the [README](https://github.com/Niklas970/faderu
 ## Neu in 0.8.12
 
 - **Aufnahme:** speichert, was ein Ausgang spielt, als WAV-Datei (24 Bit), mit Laufzeit und „Ordner öffnen“.
-- **Stream-Deck-Plugin 0.3.12:** neue Seite „Faderust“, Tasten für Pause / Weiter und Aufnahme (Start / Stopp), größere Symbole und einheitliche Zeichen in der Aktionsliste. Nach dem Plugin-Update die alte Seite „Faderust“ im Stream Deck löschen.
+- **Stream-Deck-Plugin 0.3.12:** neue Seite „Faderust Seite“, Tasten für Pause / Weiter und Aufnahme (Start / Stopp), größere Symbole und einheitliche Zeichen in der Aktionsliste. Nach dem Plugin-Update die alte Seite „Faderust“ im Stream Deck löschen.
 - **Ein Einstellungsfenster** statt „Geräte“ und „Design“, deutlich schlichter.
 - **Pult:** klarere Symbole an den Streifen, Pause / Weiter am Netzwerk-Streifen, **+ Eingang** und **+ Ausgang**.
 - **Tray-Menü:** Eingänge stumm schalten und Presets laden.
