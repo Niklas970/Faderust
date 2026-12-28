@@ -823,6 +823,7 @@ impl App {
 
     pub(crate) fn chips(
         routes: &[bool],
+        names: &[String],
         strip: Option<usize>,
         narrow: bool,
     ) -> Element<'static, Message> {
@@ -840,10 +841,15 @@ impl App {
             .padding(0)
             .style(key(if on { Look::Primary } else { Look::Secondary }));
             match strip {
-                Some(i) => b.on_press(Message::Route(i, o)),
-                None => b,
+                Some(i) => dialogs::tip(
+                    b.on_press(Message::Route(i, o)),
+                    match names.get(o) {
+                        Some(name) => format!("{} {name}", i18n::tr("Ausgeben auf")),
+                        None => i18n::tr("Ausgeben auf").to_string(),
+                    },
+                ),
+                None => b.into(),
             }
-            .into()
         }))
         .spacing(if narrow { 3 } else { 4 });
         container(chips).center_x(Length::Fill).into()
@@ -980,7 +986,16 @@ impl App {
                 .align_x(Horizontal::Center)
                 .into()
         };
-        let top: Element<'_, Message> = Self::chips(&s.routes, Some(i), narrow);
+        let top: Element<'_, Message> = Self::chips(
+            &s.routes,
+            &self
+                .outs
+                .iter()
+                .map(|m| m.label.clone())
+                .collect::<Vec<_>>(),
+            Some(i),
+            narrow,
+        );
         let edge_off = if s.program {
             self.prefs.program_edge_off
         } else {
@@ -1082,12 +1097,15 @@ impl App {
         // The close button sits next to the name.
         let head = row![
             Self::name_label(&m.label),
-            button(Self::close_glyph(0.0))
-                .width(22)
-                .height(22)
-                .padding(0)
-                .on_press(Message::Edit(Edit::HideOut(o, true)))
-                .style(key(Look::Secondary)),
+            dialogs::tip(
+                button(Self::close_glyph(0.0))
+                    .width(22)
+                    .height(22)
+                    .padding(0)
+                    .on_press(Message::Edit(Edit::HideOut(o, true)))
+                    .style(key(Look::Secondary)),
+                "Ausgang ausblenden",
+            ),
         ]
         .spacing(4)
         .align_y(Vertical::Center)

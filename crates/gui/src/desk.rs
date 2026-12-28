@@ -233,13 +233,15 @@ impl App {
     /// Small M key of the matrix; red while muted.
     pub(crate) fn m_key(on: bool, msg: Message) -> Element<'static, Message> {
         let look = if on { Look::Danger } else { Look::Secondary };
-        button(Self::key_icon(icons::Glyph::Mute, look))
-            .width(26)
-            .height(24)
-            .padding(0)
-            .on_press(msg)
-            .style(key(look))
-            .into()
+        dialogs::tip(
+            button(Self::key_icon(icons::Glyph::Mute, look))
+                .width(26)
+                .height(24)
+                .padding(0)
+                .on_press(msg)
+                .style(key(look)),
+            "Stumm",
+        )
     }
 
     /// Card of the matrix: rounded panel, optional signal edge.
