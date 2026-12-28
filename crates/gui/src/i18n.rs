@@ -30,6 +30,8 @@ const TABLE: &[(&str, &str)] = &[
     ("(alt)", "(old)"),
     ("+ Ausgang", "+ Output"),
     ("+ Eingang", "+ Input"),
+    ("Ausgang ausblenden", "Hide output"),
+    ("Ausgeben auf", "Send to"),
     ("● Aufnahme stoppen", "● Stop recording"),
     ("Aufnahme läuft:", "Recording:"),
     ("Aufnahme stoppen", "Stop recording"),
