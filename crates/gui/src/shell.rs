@@ -296,6 +296,12 @@ impl Prefs {
 #[derive(Serialize, Deserialize, Default, Clone, PartialEq)]
 #[serde(default)]
 pub struct Prefs {
+    /// Keyboard shortcuts (see `hotkeys::KEYS`), empty for none, and the
+    /// device of the input that mute and talk act on (empty: the first).
+    pub hotkey_input: String,
+    pub hotkey_mute: String,
+    pub hotkey_talk: String,
+    pub hotkey_preset: String,
     /// Where the main window was last: x, y, width, height (logical px).
     pub win: Option<[f32; 4]>,
     /// The same in physical pixels as Windows has it (x, y, width, height).

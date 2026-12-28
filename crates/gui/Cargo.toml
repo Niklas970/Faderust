@@ -21,6 +21,7 @@ embed-resource = "3"
 
 [target.'cfg(windows)'.dependencies]
 tray-icon = { version = "0.28", default-features = false }
+global-hotkey = "0.11"
 rfd = { version = "0.18", default-features = false }
 windows = { version = "0.62", features = [
     "Wdk_System_Threading",
