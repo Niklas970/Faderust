@@ -1,5 +1,5 @@
-//! Input effects: noise suppression, low cut, three-band EQ and noise gate,
-//! mainly for the microphone.
+//! Input effects: noise suppression, low cut, three-band EQ, noise gate,
+//! compressor and limiter, mainly for the microphone.
 //!
 //! Settings live in [`InputFx`] (atomics, shared with the control thread);
 //! [`FxChain`] runs inside the input callback and picks up changes without
@@ -28,6 +28,12 @@ pub struct FxSettings {
     pub gate: bool,
     /// Level below which the gate closes, dBFS.
     pub gate_db: f32,
+    /// Evens out loud and quiet speech.
+    pub comp: bool,
+    /// How strongly the compressor works, 0…1.
+    pub comp_amount: f32,
+    /// Keeps peaks below [`CEILING_DB`].
+    pub limiter: bool,
     /// Echo effect (delay with repeats).
     pub echo: bool,
     /// Delay between the repeats, ms.
@@ -49,6 +55,9 @@ impl Default for FxSettings {
             high_db: 0.0,
             gate: false,
             gate_db: -45.0,
+            comp: false,
+            comp_amount: 0.7,
+            limiter: false,
             echo: false,
             echo_ms: 300.0,
             echo_feedback: 0.35,
@@ -77,6 +86,9 @@ impl FxSettings {
             high_db: clamp(self.high_db, 0.0, -12.0, 12.0),
             gate: self.gate,
             gate_db: clamp(self.gate_db, d.gate_db, -90.0, -10.0),
+            comp: self.comp,
+            comp_amount: clamp(self.comp_amount, d.comp_amount, 0.0, 1.0),
+            limiter: self.limiter,
             echo: self.echo,
             echo_ms: clamp(self.echo_ms, d.echo_ms, ECHO_MIN_MS, ECHO_MAX_MS),
             echo_feedback: clamp(self.echo_feedback, d.echo_feedback, 0.0, 0.8),
@@ -96,6 +108,9 @@ pub struct InputFx {
     high_db: AtomicU32,
     gate: AtomicBool,
     gate_db: AtomicU32,
+    comp: AtomicBool,
+    comp_amount: AtomicU32,
+    limiter: AtomicBool,
     echo: AtomicBool,
     echo_ms: AtomicU32,
     echo_feedback: AtomicU32,
@@ -115,6 +130,9 @@ impl Default for InputFx {
             high_db: AtomicU32::new(0),
             gate: AtomicBool::new(false),
             gate_db: AtomicU32::new(0),
+            comp: AtomicBool::new(false),
+            comp_amount: AtomicU32::new(0),
+            limiter: AtomicBool::new(false),
             echo: AtomicBool::new(false),
             echo_ms: AtomicU32::new(0),
             echo_feedback: AtomicU32::new(0),
@@ -142,6 +160,9 @@ impl InputFx {
         self.high_db.store(s.high_db.to_bits(), r);
         self.gate.store(s.gate, r);
         self.gate_db.store(s.gate_db.to_bits(), r);
+        self.comp.store(s.comp, r);
+        self.comp_amount.store(s.comp_amount.to_bits(), r);
+        self.limiter.store(s.limiter, r);
         self.echo.store(s.echo, r);
         self.echo_ms.store(s.echo_ms.to_bits(), r);
         self.echo_feedback.store(s.echo_feedback.to_bits(), r);
@@ -161,6 +182,9 @@ impl InputFx {
             high_db: f(&self.high_db),
             gate: self.gate.load(r),
             gate_db: f(&self.gate_db),
+            comp: self.comp.load(r),
+            comp_amount: f(&self.comp_amount),
+            limiter: self.limiter.load(r),
             echo: self.echo.load(r),
             echo_ms: f(&self.echo_ms),
             echo_feedback: f(&self.echo_feedback),
@@ -320,6 +344,88 @@ impl Gate {
         } else {
             (self.gain - self.release_step).max(0.0)
         };
+        self.gain
+    }
+}
+
+/// Compressor on the louder of both channels: above the threshold the level
+/// rises more slowly; part of what that takes away is added back to all of it.
+#[derive(Debug, Clone, Copy)]
+struct Compressor {
+    envelope: f32,
+    attack: f32,
+    release: f32,
+    threshold_db: f32,
+    /// Share of the level above the threshold that is taken away.
+    slope: f32,
+    makeup: f32,
+}
+
+impl Compressor {
+    fn new(rate: f32) -> Self {
+        let mut c = Self {
+            envelope: 0.0,
+            attack: (-1.0 / (0.005 * rate)).exp(),
+            release: (-1.0 / (0.120 * rate)).exp(),
+            threshold_db: 0.0,
+            slope: 0.0,
+            makeup: 1.0,
+        };
+        c.set(0.7);
+        c
+    }
+
+    /// `amount` 0…1 goes from gentle (-14 dB, 1.5:1) to strong (-26 dB, 4:1).
+    fn set(&mut self, amount: f32) {
+        self.threshold_db = -14.0 - 12.0 * amount;
+        self.slope = 1.0 - 1.0 / (1.5 + 2.5 * amount);
+        self.makeup = linear(-self.threshold_db * self.slope * 0.5);
+    }
+
+    #[inline]
+    fn gain(&mut self, peak: f32) -> f32 {
+        let step = if peak > self.envelope {
+            self.attack
+        } else {
+            self.release
+        };
+        self.envelope = peak + step * (self.envelope - peak);
+        let over = 20.0 * self.envelope.max(1e-6).log10() - self.threshold_db;
+        if over > 0.0 {
+            self.makeup * linear(-over * self.slope)
+        } else {
+            self.makeup
+        }
+    }
+}
+
+/// The highest peak the limiter lets through, dBFS.
+pub const CEILING_DB: f32 = -1.0;
+
+/// Limiter: turns down at once when a peak would pass the ceiling and comes
+/// back within about 80 ms.
+#[derive(Debug, Clone, Copy)]
+struct Limiter {
+    gain: f32,
+    ceiling: f32,
+    release: f32,
+}
+
+impl Limiter {
+    fn new(rate: f32) -> Self {
+        Self {
+            gain: 1.0,
+            ceiling: linear(CEILING_DB),
+            release: (-1.0 / (0.080 * rate)).exp(),
+        }
+    }
+
+    #[inline]
+    fn gain(&mut self, peak: f32) -> f32 {
+        self.gain = 1.0 + self.release * (self.gain - 1.0);
+        if peak * self.gain > self.ceiling {
+            self.gain = self.ceiling / peak;
+        }
         self.gain
     }
 }
@@ -496,6 +602,8 @@ pub struct FxChain {
     mid: Biquad,
     high: Biquad,
     gate: Gate,
+    comp: Compressor,
+    limiter: Limiter,
     echo: Echo,
     open_at: f32,
     close_at: f32,
@@ -519,6 +627,8 @@ impl FxChain {
             mid: Biquad::IDENTITY,
             high: Biquad::IDENTITY,
             gate: Gate::new(rate),
+            comp: Compressor::new(rate),
+            limiter: Limiter::new(rate),
             echo: Echo::new(rate),
             open_at: 0.0,
             close_at: 0.0,
@@ -536,6 +646,7 @@ impl FxChain {
         self.high = self.high.shelf(rate, 8000.0, s.high_db, true);
         self.open_at = linear(s.gate_db);
         self.close_at = linear(s.gate_db - GATE_HYSTERESIS_DB);
+        self.comp.set(s.comp_amount);
         self.echo.set(rate, &s);
     }
 
@@ -585,10 +696,25 @@ impl FxChain {
                 frame[1] *= g;
             }
         }
+        if s.comp {
+            for frame in frames.chunks_exact_mut(2) {
+                let g = self.comp.gain(frame[0].abs().max(frame[1].abs()));
+                frame[0] *= g;
+                frame[1] *= g;
+            }
+        }
         if s.echo {
             self.echo.run(frames);
         } else {
             self.echo.running = false;
+        }
+        // Last, so nothing above can clip.
+        if s.limiter {
+            for frame in frames.chunks_exact_mut(2) {
+                let g = self.limiter.gain(frame[0].abs().max(frame[1].abs()));
+                frame[0] *= g;
+                frame[1] *= g;
+            }
         }
     }
 }
@@ -821,6 +947,31 @@ mod tests {
         };
         assert!((boost(high, 18_000.0) - 2.0).abs() < 0.15);
         assert!((boost(high, 200.0) - 1.0).abs() < 0.05);
+    }
+
+    #[test]
+    fn the_compressor_brings_loud_and_quiet_closer() {
+        let comp = FxSettings {
+            comp: true,
+            ..FxSettings::default()
+        };
+        let loud = peak(&run(comp, sine(440.0, 0.8, 24_000)));
+        let quiet = peak(&run(comp, sine(440.0, 0.05, 24_000)));
+        assert!(loud / quiet < 0.8 / 0.05 / 2.0, "{loud} {quiet}");
+        assert!(quiet > 0.05, "quiet speech gets louder: {quiet}");
+    }
+
+    #[test]
+    fn the_limiter_never_passes_the_ceiling() {
+        let limit = FxSettings {
+            limiter: true,
+            ..FxSettings::default()
+        };
+        let out = run(limit, sine(440.0, 1.8, 24_000));
+        let max = out.iter().fold(0.0_f32, |m, v| m.max(v.abs()));
+        assert!(max <= linear(CEILING_DB) + 1e-4, "{max}");
+        let quiet = run(limit, sine(440.0, 0.5, 24_000));
+        assert!((peak(&quiet) - 0.5).abs() < 0.01);
     }
 
     #[test]

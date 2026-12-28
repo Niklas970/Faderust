@@ -47,9 +47,9 @@ Discord quiet in the stream but loud in your headset? Every output gets its own 
 - **Tidy.** Outputs can be hidden with the × and come back by themselves as soon as sound plays on them again.
 - **Devices come and go.** Switch Bluetooth headphones off and on, unplug a USB device: Faderust reconnects without interrupting the other devices.
 - **Multipoint friendly.** Faderust releases Bluetooth outputs during silence (after 30 s, adjustable per output) so the headphones can switch to the phone. When sound returns, they reopen by themselves.
-- **Effects per input:** noise suppression ([RNNoise](https://jmvalin.ca/demo/rnnoise/), against keyboard and fan noise), low-cut, three-band EQ and gate. Noise suppression runs on 48 kHz devices and delays the sound by 10 ms.
+- **Effects per input:** noise suppression ([RNNoise](https://jmvalin.ca/demo/rnnoise/), against keyboard and fan noise), low-cut, three-band EQ, gate, compressor and limiter. Noise suppression runs on 48 kHz devices and delays the sound by 10 ms.
 - **German and English.** The language follows Windows and can be changed under "Settings → Appearance".
-- **Settings save themselves.** The devices dialog applies changes shortly after the last input.
+- **Settings save themselves.** The settings window applies changes shortly after the last input.
 - **Self-test.** With debug mode on (Settings → System) Faderust checks devices, buffers, feedback, remote control and the Stream Deck plugin and shows what is fine and what is not. The report can be copied for an issue.
 - **Windows sound in one place:** default devices for playback, recording and calls, plus the volume per device.
 - **Presets, autostart in the tray, in-app updates** (with signature check) and a **Stream Deck plugin**.

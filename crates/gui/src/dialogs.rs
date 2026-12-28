@@ -547,6 +547,33 @@ fn fx(app: &App, i: usize) -> Element<'_, Message> {
         ]
         .spacing(8),
     );
+    let comp_card = card(
+        "Kompressor und Limiter",
+        column![
+            check(f.comp)
+                .label(tr("Laute und leise Stimme angleichen"))
+                .on_toggle(move |v| edit(Edit::Comp(i, v))),
+            row![
+                container(text("Stärke").size(13).color(text_color())).width(150),
+                segmented(
+                    [("Leicht", 0.4_f32), ("Mittel", 0.7), ("Stark", 1.0)]
+                        .into_iter()
+                        .map(|(name, amount)| (
+                            tr(name),
+                            (f.comp_amount - amount).abs() < 0.05,
+                            edit(Edit::CompAmount(i, amount))
+                        ))
+                        .collect()
+                ),
+            ]
+            .align_y(Vertical::Center),
+            check(f.limiter)
+                .label(tr("Spitzen abfangen (Limiter)"))
+                .on_toggle(move |v| edit(Edit::Limiter(i, v))),
+            hint("Der Limiter verhindert, dass es beim Lachen oder Rufen übersteuert."),
+        ]
+        .spacing(8),
+    );
     let echo_card = card(
         "Echo",
         column![
@@ -569,7 +596,15 @@ fn fx(app: &App, i: usize) -> Element<'_, Message> {
     );
     let body = row![
         cards(1, vec![denoise_card, low_cut_card, eq_card]),
-        cards(1, vec![gate_card, echo_card, card("Ducking", duck(app, i))]),
+        cards(
+            1,
+            vec![
+                gate_card,
+                comp_card,
+                echo_card,
+                card("Ducking", duck(app, i))
+            ]
+        ),
     ]
     .spacing(12)
     .align_y(Vertical::Top);
