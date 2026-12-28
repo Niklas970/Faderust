@@ -296,6 +296,10 @@ impl Prefs {
 #[derive(Serialize, Deserialize, Default, Clone, PartialEq)]
 #[serde(default)]
 pub struct Prefs {
+    /// The MIDI controller (port name, empty for none) and what its
+    /// controls do.
+    pub midi_port: String,
+    pub midi_map: Vec<crate::midi::Binding>,
     /// Where the main window was last: x, y, width, height (logical px).
     pub win: Option<[f32; 4]>,
     /// The same in physical pixels as Windows has it (x, y, width, height).
