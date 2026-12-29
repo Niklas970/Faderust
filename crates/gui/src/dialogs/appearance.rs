@@ -95,37 +95,67 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
     let looks = [
         ("", "Standard"),
         ("flat", "Flach"),
-        ("glow", "Leuchtend"),
-        ("pill", "Pille"),
         ("neon", "Neon"),
         ("hardware", "Hardware"),
-        ("tile", "Kachel"),
     ];
     let button_card = card(
         "Knopf-Look",
-        column![
-            segmented(
-                looks[..4]
-                    .iter()
-                    .map(|(k, n)| (
+        segmented(
+            looks
+                .iter()
+                .map(|(k, n)| {
+                    (
                         (*n).into(),
                         app.prefs.button_look == *k,
-                        edit(Edit::ButtonLook(k))
-                    ))
-                    .collect()
+                        edit(Edit::ButtonLook(k)),
+                    )
+                })
+                .collect(),
+        ),
+    );
+    let corner_btn = |n: u8, label: &str| {
+        (
+            label.to_string(),
+            app.prefs.corners == n,
+            edit(Edit::Corners(n)),
+        )
+    };
+    let corner_card = card(
+        "Ecken",
+        segmented(vec![
+            corner_btn(1, "Eckig"),
+            corner_btn(0, "Normal"),
+            corner_btn(2, "Rund"),
+        ]),
+    );
+    let visible_card = card(
+        "Teile im Pult",
+        opts(vec![
+            opt(
+                "Name",
+                "Der Name oben am Streifen.",
+                !app.prefs.hide_name,
+                |v| edit(Edit::HideName(!v)),
             ),
-            segmented(
-                looks[4..]
-                    .iter()
-                    .map(|(k, n)| (
-                        (*n).into(),
-                        app.prefs.button_look == *k,
-                        edit(Edit::ButtonLook(k))
-                    ))
-                    .collect()
+            opt(
+                "A-Tasten",
+                "Die Ausgänge, auf die ein Streifen spielt.",
+                !app.prefs.hide_chips,
+                |v| edit(Edit::HideChips(!v)),
             ),
-        ]
-        .spacing(8),
+            opt(
+                "MUTE",
+                "Die Stumm-Taste unter dem Fader.",
+                !app.prefs.hide_mute,
+                |v| edit(Edit::HideMute(!v)),
+            ),
+            opt(
+                "Effekte",
+                "Die Taste; ein Rechtsklick auf den Namen öffnet die Effekte auch.",
+                !app.prefs.hide_fx,
+                |v| edit(Edit::HideFx(!v)),
+            ),
+        ]),
     );
     let parts_card = card(
         "Farben einzeln",
@@ -166,28 +196,32 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
             }),
     );
     let edge_card = card(
-        "Grüner Rand bei Signal",
-        opts(vec![
-            opt(
-                "Ausgänge",
-                "Der Streifen leuchtet grün, solange Ton durchläuft.",
-                !app.prefs.output_edge_off,
-                |v| edit(Edit::OutputEdge(v)),
-            ),
-            opt(
-                "Geräte",
-                "Wie bei den Ausgängen, für Mikrofone und andere Geräte.",
-                !app.prefs.device_edge_off,
-                |v| edit(Edit::DeviceEdge(v)),
-            ),
-            opt(
-                "Programme",
-                "Wie bei den Ausgängen, für Programme.",
-                !app.prefs.program_edge_off,
-                |v| edit(Edit::ProgramEdge(v)),
-            ),
-        ]),
+        "Rand bei Signal",
+        opts(vec![opt(
+            "Grüner Rand",
+            "Ein Streifen leuchtet grün, solange Ton durchläuft.",
+            !app.prefs.output_edge_off,
+            |v| edit(Edit::Edge(v)),
+        )]),
     );
+    let readout = if app.prefs.hide_readout {
+        0
+    } else if app.prefs.readout_display {
+        2
+    } else {
+        1
+    };
+    let readout_btn =
+        |n: u8, label: &str| (label.to_string(), readout == n, edit(Edit::Readout(n)));
+    let readout_row = column![
+        hint("Wert unter dem Fader"),
+        segmented(vec![
+            readout_btn(0, "Aus"),
+            readout_btn(1, "Zahl"),
+            readout_btn(2, "Display"),
+        ]),
+    ]
+    .spacing(6);
     let cap = if app.prefs.grip_cap {
         2
     } else {
@@ -207,6 +241,7 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
         "Fader",
         opts(vec![
             cap_row.into(),
+            readout_row.into(),
             opt(
                 "Skala am Fader",
                 "Zahlen in dB neben der Bahn.",
@@ -220,22 +255,10 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
                 |v| edit(Edit::CapValue(v)),
             ),
             opt(
-                "Nullstrich am Fader",
-                "Eine Linie markiert 0 dB.",
-                app.prefs.zero_mark,
-                |v| edit(Edit::ZeroMark(v)),
-            ),
-            opt(
                 "Leuchten am Fader",
                 "Die Bahn leuchtet bis zur Kappe.",
                 !app.prefs.glow_off,
                 |v| edit(Edit::Glow(v)),
-            ),
-            opt(
-                "Kappe in Akzentfarbe",
-                "Die Kappe nimmt die Akzentfarbe an.",
-                app.prefs.accent_cap,
-                |v| edit(Edit::AccentCap(v)),
             ),
             opt(
                 "Schmale Bahn",
@@ -243,27 +266,13 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
                 app.prefs.thin_track,
                 |v| edit(Edit::ThinTrack(v)),
             ),
-            opt(
-                "Wert im Display",
-                "Die dB-Zahl unter dem Fader steht in einem eigenen Display.",
-                app.prefs.readout_display,
-                |v| edit(Edit::ReadoutDisplay(v)),
-            ),
-            opt(
-                "dB-Zahl unter dem Fader ausblenden",
-                "Der Wert steht schon in der Kappe, die Zeile wird frei.",
-                app.prefs.hide_readout,
-                |v| edit(Edit::HideReadout(v)),
-            ),
         ]),
     );
     let form = if app.prefs.meter_line {
         4
-    } else if app.prefs.meter_look == 2 {
-        3
     } else if app.prefs.meter_look == 1 {
         2
-    } else if app.prefs.meter_segments {
+    } else if app.prefs.meter_segments || app.prefs.meter_look == 2 {
         1
     } else {
         0
@@ -277,8 +286,8 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
                 form_btn(0, "Balken"),
                 form_btn(1, "Segmente"),
                 form_btn(2, "Punkte"),
+                form_btn(4, "Linie"),
             ]),
-            segmented(vec![form_btn(3, "Blöcke"), form_btn(4, "Linie")]),
         ]
         .spacing(10),
     );
@@ -500,7 +509,7 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
             app,
             G::Strips,
             "Streifen",
-            vec![head_card, edge_card, space_card]
+            vec![head_card, visible_card, edge_card, space_card]
         ),
         design_group(app, G::Fader, "Fader", vec![fader_card]),
         design_group(
@@ -513,7 +522,7 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
             app,
             G::Buttons,
             "Knöpfe und Regler",
-            vec![button_card, keys_card, matrix_fx_card]
+            vec![button_card, corner_card, keys_card, matrix_fx_card]
         ),
     ]
     .spacing(8);
@@ -563,6 +572,22 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
                     Message::SetView(crate::View::Matrix),
                 ),
             ]),
+        ),
+        line(),
+        setting_row(
+            "Größe",
+            segmented(
+                [80u16, 90, 100, 115, 130, 150]
+                    .iter()
+                    .map(|&n| {
+                        let now = match app.prefs.ui_scale {
+                            0 => 100,
+                            v => v,
+                        };
+                        (format!("{n} %"), now == n, edit(Edit::UiScale(n)))
+                    })
+                    .collect(),
+            ),
         ),
         line(),
         setting_row(

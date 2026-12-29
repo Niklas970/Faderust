@@ -68,8 +68,6 @@ pub struct Parts {
     pub segments: bool,
     /// Peak mark on the meter.
     pub peak: bool,
-    /// A line at 0 dB across the slot.
-    pub zero_mark: bool,
     /// Square cap instead of a round one.
     pub square_cap: bool,
     /// Numbers and marks of the scale beside the slot.
@@ -78,8 +76,6 @@ pub struct Parts {
     pub glow: bool,
     /// The meter in the signal colour only, without amber and red.
     pub one_color: bool,
-    /// Cap in the accent colour instead of graphite.
-    pub accent_cap: bool,
     /// The dB value in the cap.
     pub cap_value: bool,
     /// Thin track instead of the recessed slot.
@@ -88,7 +84,7 @@ pub struct Parts {
     pub grip_cap: bool,
     /// The meter as a thin line without frame.
     pub meter_line: bool,
-    /// 0 bar or segments, 1 round dots, 2 wide blocks.
+    /// 0 bar or segments, 1 round dots.
     pub meter_look: u8,
 }
 
@@ -271,7 +267,7 @@ impl Fader<'_> {
         let acc = self.tint.unwrap_or_else(accent);
         let cap_own = part(Part::Cap);
         let capc = cap_own.unwrap_or(acc);
-        let acap = self.parts.accent_cap || cap_own.is_some();
+        let acap = cap_own.is_some();
         let acc_l = cap_own
             .or(self.tint)
             .map_or_else(accent_light, |t| mix(t, Color::WHITE, 0.3));
@@ -357,14 +353,6 @@ impl Fader<'_> {
                 .with_color(rgb(44, 47, 51))
                 .with_width(1.0),
         );
-        if self.parts.zero_mark {
-            let y = Self::y_of(scale::to_pos(0.0), total);
-            f.fill_rectangle(
-                Point::new(sx - 3.0, y - 0.5),
-                Size::new(slot_w + 6.0, 1.0),
-                mix(muted_color(), text_color(), 0.4),
-            );
-        }
         let fill_h = (total - PAD - 3.0 - cap_y).max(0.0);
         if fill_h > 0.0 {
             let (core, glow) = if self.muted {
@@ -411,11 +399,11 @@ impl Fader<'_> {
         let cy = cap_y - ch / 2.0;
         let win_w = if wide { 52.0 } else { 34.0 };
         let radius = if grip {
-            ch / 2.0
+            corner(ch / 2.0).min(ch / 2.0)
         } else if self.parts.square_cap {
-            CAP_RADIUS_SQUARE
+            corner(CAP_RADIUS_SQUARE)
         } else {
-            CAP_RADIUS
+            corner(CAP_RADIUS).min(ch / 2.0)
         };
         let cap = Path::rounded_rectangle(Point::new(cx, cy), Size::new(cw, ch), radius.into());
         // The body sits 3 px in from the sides, so the accent shows as a rim
@@ -554,11 +542,7 @@ impl Fader<'_> {
         let look = self.parts.meter_look;
         if (self.parts.segments || look > 0) && !line {
             // LED segments: 4 px lit, 2 px gap, coloured by height.
-            let pitch = match look {
-                1 => 9.0,
-                2 => 13.0,
-                _ => 6.0,
-            };
+            let pitch = if look == 1 { 9.0 } else { 6.0 };
             let n = (inner / pitch).floor().max(1.0) as usize;
             let seg = inner / n as f32;
             let lit_n = (lit * n as f32).round() as usize;
@@ -587,12 +571,6 @@ impl Fader<'_> {
                     f.fill(
                         &Path::circle(Point::new(mx + mw / 2.0, y + seg / 2.0), r),
                         Fill::from(color),
-                    );
-                } else if look == 2 {
-                    f.fill_rectangle(
-                        Point::new(mx + 1.0, y + 1.5),
-                        Size::new(mw - 2.0, (seg - 3.0).max(1.0)),
-                        color,
                     );
                 } else {
                     f.fill_rectangle(

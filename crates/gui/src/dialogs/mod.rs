@@ -82,7 +82,7 @@ fn card<'a>(
         border: Border {
             color: border(),
             width: 1.0,
-            radius: 4.0.into(),
+            radius: corner(4.0).into(),
         },
         ..container::Style::default()
     })
@@ -265,7 +265,7 @@ fn frame<'a>(
         border: Border {
             color: border(),
             width: 1.0,
-            radius: 4.0.into(),
+            radius: corner(4.0).into(),
         },
         ..container::Style::default()
     });

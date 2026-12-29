@@ -339,6 +339,20 @@ impl<M> canvas::Program<M> for Icon {
 }
 
 /// The symbol for a strip: by what its name says it is.
+/// The symbols a strip can be given: (key, name, glyph).
+pub const SYMBOLS: [(&str, &str, Glyph); 6] = [
+    ("mic", "Mikrofon", Glyph::Mic),
+    ("web", "Browser", Glyph::Globe),
+    ("game", "Spiel", Glyph::Pad),
+    ("chat", "Chat", Glyph::Chat),
+    ("music", "Musik", Glyph::Note),
+    ("speaker", "Lautsprecher", Glyph::Speaker),
+];
+
+pub fn symbol(key: &str) -> Option<Glyph> {
+    SYMBOLS.iter().find(|s| s.0 == key).map(|s| s.2)
+}
+
 pub fn glyph_for(label: &str, program: bool) -> Glyph {
     let l = label.to_lowercase();
     let has = |words: &[&str]| words.iter().any(|w| l.contains(w));

@@ -2,6 +2,7 @@
 //! user's theme (light or dark, accent, signal), so they are functions that
 //! read the current palette.
 
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::RwLock;
 
 use iced::{Color, Font};
@@ -479,10 +480,11 @@ fn key_colors(look: Look, status: button::Status) -> (Color, Color, Color) {
 
 static BUTTON_LOOK: RwLock<String> = RwLock::new(String::new());
 
-/// Chooses how keys look: "", "flat", "glow", "pill", "neon", "hardware" or "tile".
+/// Chooses how keys look: "", "flat", "neon" or "hardware".
 pub fn set_button_look(l: &str) {
     if let Ok(mut w) = BUTTON_LOOK.write() {
-        *w = l.to_string();
+        // Looks that were dropped fall back to their nearest one.
+        *w = if l == "tile" { "flat" } else { l }.to_string();
     }
 }
 
@@ -490,11 +492,6 @@ pub fn set_button_look(l: &str) {
 fn restyle(look: Look, status: button::Status, mut st: button::Style) -> button::Style {
     let kind = BUTTON_LOOK.read().map(|k| k.clone()).unwrap_or_default();
     let primary = look != Look::Secondary;
-    let tone = if look == Look::Danger {
-        danger()
-    } else {
-        accent()
-    };
     let tone_l = if look == Look::Danger {
         mix(danger(), Color::WHITE, 0.3)
     } else {
@@ -514,31 +511,6 @@ fn restyle(look: Look, status: button::Status, mut st: button::Style) -> button:
             st.shadow = Shadow::default();
             st.border.radius = 3.0.into();
             st.border.width = 0.0;
-        }
-        "glow" => {
-            if primary {
-                st.border.color = tone_l;
-                st.border.width = 2.0;
-                st.shadow = glow(tone_l, 9.0);
-            } else if hot {
-                st.border.color = mix(border(), tone_l, 0.5);
-            }
-        }
-        "pill" => {
-            st.border.radius = 99.0.into();
-            st.border.width = 1.5;
-            if primary {
-                st.background = Some(Background::Color(tone));
-                st.border.color = tone_l;
-            } else {
-                st.background = Some(Background::Color(if hot {
-                    mix(panel(), tone, 0.2)
-                } else {
-                    Color::TRANSPARENT
-                }));
-                st.border.color = mix(border(), tone_l, if hot { 0.7 } else { 0.0 });
-            }
-            st.shadow = Shadow::default();
         }
         "neon" => {
             let c = if primary { tone_l } else { muted_color() };
@@ -568,28 +540,31 @@ fn restyle(look: Look, status: button::Status, mut st: button::Style) -> button:
                 blur_radius: 0.0,
             };
         }
-        "tile" => {
-            st.background = Some(Background::Color(if primary {
-                mix(panel_2(), tone, 0.45)
-            } else if hot {
-                mix(panel_2(), text_color(), 0.1)
-            } else {
-                panel_2()
-            }));
-            st.border.radius = 10.0.into();
-            st.border.width = 0.0;
-            st.shadow = Shadow::default();
-            if primary {
-                st.text_color = text_color();
-            }
-        }
         _ => {}
     }
     st
 }
 
 fn key_style(look: Look, status: button::Status, flat: bool) -> button::Style {
-    restyle(look, status, key_style_base(look, status, flat))
+    let mut st = restyle(look, status, key_style_base(look, status, flat));
+    st.border.radius = corner(st.border.radius.top_left).into();
+    st
+}
+
+static CORNERS: AtomicU8 = AtomicU8::new(0);
+
+/// Chooses the corners: 0 as drawn, 1 square, 2 round.
+pub fn set_corners(c: u8) {
+    CORNERS.store(c, Ordering::Relaxed);
+}
+
+/// A corner radius under the chosen corner style.
+pub fn corner(radius: f32) -> f32 {
+    match CORNERS.load(Ordering::Relaxed) {
+        1 => 0.0,
+        2 => radius * 2.2,
+        _ => radius,
+    }
 }
 
 fn key_style_base(look: Look, status: button::Status, flat: bool) -> button::Style {

@@ -438,13 +438,8 @@ impl App {
                 self.deck_error = r.err().unwrap_or_default();
             }
             Edit::Mode(m) => self.set_look(|p| p.mode = m.into()),
-            Edit::OutputEdge(on) => self.set_look(|p| p.output_edge_off = !on),
-            Edit::DeviceEdge(on) => self.set_look(|p| p.device_edge_off = !on),
-            Edit::ProgramEdge(on) => self.set_look(|p| p.program_edge_off = !on),
             Edit::MeterSegments(on) => self.set_look(|p| p.meter_segments = on),
             Edit::PeakMark(on) => self.set_look(|p| p.peak_off = !on),
-            Edit::ZeroMark(on) => self.set_look(|p| p.zero_mark = on),
-            Edit::ReadoutDisplay(on) => self.set_look(|p| p.readout_display = on),
             Edit::MatrixMeters(on) => self.set_look(|p| p.matrix_meters_off = !on),
             Edit::CapShape(n) => self.set_look(|p| {
                 p.cap_square = n == 1;
@@ -453,7 +448,6 @@ impl App {
             Edit::Scale(on) => self.set_look(|p| p.scale_off = !on),
             Edit::Glow(on) => self.set_look(|p| p.glow_off = !on),
             Edit::OneColor(on) => self.set_look(|p| p.one_color = on),
-            Edit::AccentCap(on) => self.set_look(|p| p.accent_cap = on),
             Edit::CapValue(on) => self.set_look(|p| p.cap_value_off = !on),
             Edit::ThinTrack(on) => self.set_look(|p| p.thin_track = on),
             Edit::MeterLine(on) => self.set_look(|p| p.meter_line = on),
@@ -492,7 +486,6 @@ impl App {
                 self.reset_armed = false;
             }
             Edit::AllDesigns(on) => self.all_designs = on,
-            Edit::MeterLook(v) => self.set_look(|p| p.meter_look = v),
             Edit::MeterForm(v) => self.set_look(|p| {
                 p.meter_segments = v == 1;
                 p.meter_look = match v {
@@ -530,9 +523,25 @@ impl App {
             Edit::ProfileDelete(name) => self.set_look(|p| {
                 p.profiles.remove(&name);
             }),
+            Edit::Readout(v) => self.set_look(|p| {
+                p.hide_readout = v == 0;
+                p.readout_display = v == 2;
+            }),
+            Edit::Edge(on) => self.set_look(|p| {
+                p.output_edge_off = !on;
+                p.device_edge_off = !on;
+                p.program_edge_off = !on;
+            }),
+            Edit::Corners(v) => self.set_look(|p| p.corners = v),
+            Edit::UiScale(v) => self.set_look(|p| p.ui_scale = v),
+            Edit::HideChips(on) => self.set_look(|p| p.hide_chips = on),
+            Edit::HideName(on) => self.set_look(|p| p.hide_name = on),
+            Edit::HideMute(on) => self.set_look(|p| p.hide_mute = on),
+            Edit::HideFx(on) => self.set_look(|p| p.hide_fx = on),
+            Edit::StripColor(id, c) => self.set_mark(id, |m| m.color = c),
+            Edit::StripSymbol(id, v) => self.set_mark(id, |m| m.symbol = v),
             Edit::ButtonLook(l) => self.set_look(|p| p.button_look = l.into()),
             Edit::EchoButton(on) => self.set_look(|p| p.echo_button = on),
-            Edit::HideReadout(on) => self.set_look(|p| p.hide_readout = on),
             Edit::ButtonRow(on) => self.set_look(|p| p.button_row = on),
             Edit::SlimStrips(on) => self.set_look(|p| p.slim_strips = on),
             Edit::Relief(on) => self.set_look(|p| p.relief = on),

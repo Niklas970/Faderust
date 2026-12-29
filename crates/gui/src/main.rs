@@ -489,6 +489,7 @@ fn apply_look(p: &shell::Prefs) {
     style::set_theme(&p.mode, accent, signal);
     style::set_parts(&p.part_colors);
     style::set_button_look(&p.button_look);
+    style::set_corners(p.corners);
     let lang = if p.lang.is_empty() {
         shell::system_lang()
     } else {
@@ -585,19 +586,13 @@ pub enum Edit {
     ReportProblem,
     InstallDeck,
     Mode(&'static str),
-    OutputEdge(bool),
-    DeviceEdge(bool),
-    ProgramEdge(bool),
     MeterSegments(bool),
     PeakMark(bool),
-    ZeroMark(bool),
-    ReadoutDisplay(bool),
     MatrixMeters(bool),
     CapShape(u8),
     Scale(bool),
     Glow(bool),
     OneColor(bool),
-    AccentCap(bool),
     CapValue(bool),
     ThinTrack(bool),
     MeterLine(bool),
@@ -606,7 +601,6 @@ pub enum Edit {
     StripHistory(bool),
     Knobs(bool),
     EchoButton(bool),
-    HideReadout(bool),
     ButtonRow(bool),
     SlimStrips(bool),
     ButtonLook(&'static str),
@@ -614,8 +608,19 @@ pub enum Edit {
     PartsOpen(bool),
     ProfileNaming(bool),
     DevicesTab(u8),
-    /// Moves a strip one place left (-1) or right (1) on the desk.
-    MeterLook(u8),
+    /// The value under the fader: 0 none, 1 number, 2 display.
+    Readout(u8),
+    Edge(bool),
+    Corners(u8),
+    UiScale(u16),
+    HideChips(bool),
+    HideName(bool),
+    HideMute(bool),
+    HideFx(bool),
+    /// Own colour ("" is automatic) of a strip.
+    StripColor(String, String),
+    /// Own symbol ("" is automatic) of a strip.
+    StripSymbol(String, String),
     /// Shape of the meter: 0 bar, 1 segments, 2 dots, 3 blocks, 4 line.
     MeterForm(u8),
     Density(u8),
@@ -1189,6 +1194,7 @@ fn main() -> iced::Result {
     iced::daemon(App::new, App::update, App::view_of)
         .subscription(App::subscription)
         .theme(|app: &App, _| theme(app))
+        .scale_factor(App::scale_of)
         .title(|app: &App, id| app.window_title(id))
         .run()
 }
