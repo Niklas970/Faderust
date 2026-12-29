@@ -270,10 +270,25 @@ pub(super) fn fx(app: &App, i: usize) -> Element<'_, Message> {
         1040.0,
         false,
         body.into(),
-        row![btn("Zurücksetzen", edit(Edit::ResetFx(i)), false),]
-            .spacing(8)
-            .into(),
+        row![
+            btn("Zurücksetzen", edit(Edit::ResetFx(i)), false),
+            btn("Mikro-Test", edit(Edit::MicTest(i)), false),
+            hint(mic_test_text()),
+        ]
+        .spacing(8)
+        .align_y(Vertical::Center)
+        .into(),
     )
+}
+
+fn mic_test_text() -> &'static str {
+    use faderust_core::mictest::Phase;
+    match faderust_core::mictest::phase() {
+        Phase::Idle => "Nimmt 5 Sekunden auf und spielt sie mit den Effekten ab.",
+        Phase::Recording => "Sprich jetzt …",
+        Phase::Playing => "Wiedergabe …",
+        Phase::Failed => "Kein Ton aufgenommen oder Wiedergabe nicht möglich.",
+    }
 }
 
 /// Ducking: this input gets quieter while another one is loud.

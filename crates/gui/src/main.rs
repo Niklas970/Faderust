@@ -514,6 +514,8 @@ pub enum Edit {
     EchoFeedback(usize, f32),
     EchoMix(usize, f32),
     ResetFx(usize),
+    /// Record input `i` for a few seconds and play it back.
+    MicTest(usize),
     /// Which input lowers this one (none = off).
     DuckTrigger(usize, Option<usize>),
     DuckThreshold(usize, f32),
