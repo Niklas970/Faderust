@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - site/**
+      - scripts/build-site.mjs
       - assets/logo.svg
       - assets/screenshot.png
       - assets/demo.gif
@@ -33,10 +34,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Assemble site
-        run: |
-          mkdir -p public/assets
-          cp site/index.html site/robots.txt site/sitemap.xml public/
-          cp assets/logo.svg assets/screenshot.png assets/social-preview.png assets/matrix.png assets/design.png assets/designs.png assets/demo.gif public/assets/
+        run: node scripts/build-site.mjs public
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

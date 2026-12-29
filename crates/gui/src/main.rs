@@ -509,6 +509,8 @@ pub enum Edit {
     EchoFeedback(usize, f32),
     EchoMix(usize, f32),
     ResetFx(usize),
+    /// Record input `i` for a few seconds and play it back.
+    MicTest(usize),
     /// Which input lowers this one (none = off).
     DuckTrigger(usize, Option<usize>),
     DuckThreshold(usize, f32),
@@ -3057,6 +3059,7 @@ impl App {
             Edit::EqStyle(i, gains) => self.set_fx(i, |f| f.eq = gains),
             Edit::EchoFeedback(i, v) => self.set_fx(i, |f| f.echo_feedback = v),
             Edit::EchoMix(i, v) => self.set_fx(i, |f| f.echo_mix = v),
+            Edit::MicTest(i) => faderust_core::state::mic_test(i, &self.core),
             Edit::ResetFx(i) => {
                 self.set_fx(i, |f| *f = CoreFx::default().into());
                 self.set_duck(i, |d| *d = Duck::default());
@@ -4645,7 +4648,12 @@ impl App {
             .into()
     }
 
-    fn chips(routes: &[bool], strip: Option<usize>, narrow: bool) -> Element<'static, Message> {
+    fn chips(
+        routes: &[bool],
+        names: &[String],
+        strip: Option<usize>,
+        narrow: bool,
+    ) -> Element<'static, Message> {
         let chips = row((0..routes.len()).map(|o| {
             let on = routes[o];
             let b = button(
@@ -4660,10 +4668,15 @@ impl App {
             .padding(0)
             .style(key(if on { Look::Primary } else { Look::Secondary }));
             match strip {
-                Some(i) => b.on_press(Message::Route(i, o)),
-                None => b,
+                Some(i) => dialogs::tip(
+                    b.on_press(Message::Route(i, o)),
+                    match names.get(o) {
+                        Some(name) => format!("{} {name}", i18n::tr("Ausgeben auf")),
+                        None => i18n::tr("Ausgeben auf").to_string(),
+                    },
+                ),
+                None => b.into(),
             }
-            .into()
         }))
         .spacing(if narrow { 3 } else { 4 });
         container(chips).center_x(Length::Fill).into()
@@ -4800,7 +4813,16 @@ impl App {
                 .align_x(Horizontal::Center)
                 .into()
         };
-        let top: Element<'_, Message> = Self::chips(&s.routes, Some(i), narrow);
+        let top: Element<'_, Message> = Self::chips(
+            &s.routes,
+            &self
+                .outs
+                .iter()
+                .map(|m| m.label.clone())
+                .collect::<Vec<_>>(),
+            Some(i),
+            narrow,
+        );
         let edge_off = if s.program {
             self.prefs.program_edge_off
         } else {
@@ -4902,12 +4924,15 @@ impl App {
         // The close button sits next to the name.
         let head = row![
             Self::name_label(&m.label),
-            button(Self::close_glyph(0.0))
-                .width(22)
-                .height(22)
-                .padding(0)
-                .on_press(Message::Edit(Edit::HideOut(o, true)))
-                .style(key(Look::Secondary)),
+            dialogs::tip(
+                button(Self::close_glyph(0.0))
+                    .width(22)
+                    .height(22)
+                    .padding(0)
+                    .on_press(Message::Edit(Edit::HideOut(o, true)))
+                    .style(key(Look::Secondary)),
+                "Ausgang ausblenden",
+            ),
         ]
         .spacing(4)
         .align_y(Vertical::Center)
@@ -5265,13 +5290,15 @@ impl App {
     /// Small M key of the matrix; red while muted.
     fn m_key(on: bool, msg: Message) -> Element<'static, Message> {
         let look = if on { Look::Danger } else { Look::Secondary };
-        button(Self::key_icon(icons::Glyph::Mute, look))
-            .width(26)
-            .height(24)
-            .padding(0)
-            .on_press(msg)
-            .style(key(look))
-            .into()
+        dialogs::tip(
+            button(Self::key_icon(icons::Glyph::Mute, look))
+                .width(26)
+                .height(24)
+                .padding(0)
+                .on_press(msg)
+                .style(key(look)),
+            "Stumm",
+        )
     }
 
     /// Card of the matrix: rounded panel, optional signal edge.

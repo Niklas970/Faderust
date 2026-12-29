@@ -416,6 +416,14 @@ pub fn set_preset_trigger(
     .map(drop)
 }
 
+/// Records input `i` for a few seconds and plays it on the first output.
+pub fn mic_test(i: usize, state: &AppState) {
+    let config = state.config.lock().unwrap_or_else(|e| e.into_inner());
+    let output = config.outputs.first().map(|o| o.device.clone());
+    drop(config);
+    faderust_engine::mictest::start(i, output.unwrap_or_default(), CpalBackend::new);
+}
+
 pub fn load_preset(name: String, state: &AppState) -> Result<(), String> {
     apply_preset(state, &name)
 }

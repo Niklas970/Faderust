@@ -3,19 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Faderust – open Voicemeeter alternative for Windows (audio mixer)</title>
-<meta name="description" content="Faderust is a free, open-source Voicemeeter alternative for Windows: a separate mix per output, per-app capture, built-in virtual cables, noise suppression, EQ and Stream Deck. Written in Rust.">
-<link rel="canonical" href="https://faderust.schmidhome.eu/">
+<!--head-->
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Faderust">
-<meta property="og:url" content="https://faderust.schmidhome.eu/">
-<meta property="og:title" content="Faderust – open Voicemeeter alternative for Windows">
-<meta property="og:description" content="Free, open-source audio mixer for Windows: a separate mix per output, per-app capture, built-in virtual cables, noise suppression and Stream Deck.">
-<meta property="og:image" content="https://faderust.schmidhome.eu/assets/social-preview.png">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://faderust.schmidhome.eu/assets/social-preview.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Faderust","applicationCategory":"MultimediaApplication","operatingSystem":"Windows 10, Windows 11","description":"Open-source audio mixer for Windows and Voicemeeter alternative with a separate mix per output, per-app capture and built-in virtual cables.","url":"https://faderust.schmidhome.eu/","downloadUrl":"https://github.com/Niklas970/faderust/releases/latest","license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"codeRepository":"https://github.com/Niklas970/faderust"}</script>
 <style>
 :root{--bg:#000;--panel:#0d1013;--line:#1e242a;--text:#e8ecef;--muted:#8d98a1;--sig:#2fd45e;--cu:#e2793f}
 *{box-sizing:border-box}
@@ -33,6 +22,9 @@ nav a:hover{color:var(--text)}
 .alpha{display:inline-block;color:var(--cu);border:1px solid var(--cu);border-radius:99px;padding:2px 12px;font-size:13px;letter-spacing:.04em}
 .hero{text-align:center;padding:48px 0 32px}
 h1{font-size:clamp(34px,6vw,56px);line-height:1.1;margin:14px 0 14px}
+h1 .sub{display:block;font-size:clamp(18px,3vw,24px);font-weight:600;color:var(--sig);margin-top:8px}
+.faq h3{margin:0 0 6px;font-size:18px}
+.faq p{margin:0 0 22px;color:var(--muted)}
 .hero p.lead{max-width:640px;margin:0 auto 28px;color:var(--muted);font-size:19px}
 .btn{display:inline-block;background:var(--sig);color:#021210;font-weight:700;text-decoration:none;padding:13px 26px;border-radius:10px}
 .btn:hover{filter:brightness(1.1)}
@@ -73,12 +65,12 @@ footer{border-top:1px solid var(--line);padding:28px 0 48px;color:var(--muted);f
 <main>
 <div class="hero">
   <span class="alpha" id="alpha">Alpha</span>
-  <h1 data-i18n="h1">Dein Ton, deine Mischung.</h1>
+  <h1><span data-i18n="h1">Dein Ton, deine Mischung.</span> <span class="sub" data-i18n="h1sub">Die kostenlose Voicemeeter-Alternative für Windows</span></h1>
   <p class="lead" data-i18n="lead">Faderust ist ein schlanker, offener Audio-Mixer für Windows, als Ersatz für Voicemeeter. Jeder Ausgang bekommt seine eigene Mischung, Geräte dürfen im Betrieb kommen und gehen.</p>
   <a class="btn" id="dl" href="https://github.com/Niklas970/faderust/releases/latest" data-i18n="dl">Für Windows herunterladen</a>
   <a class="btn ghost" href="https://github.com/Niklas970/faderust" data-i18n="src">Quellcode</a>
   <div class="small" id="dlinfo" data-i18n="dlinfo">Windows 10/11 · kostenlos · MIT-Lizenz</div>
-  <div class="shot"><img src="assets/demo.gif" width="960" height="590" alt="Faderust im Pult mit laufenden Pegeln: drei Ausgänge, Geräte und Programme"></div>
+  <div class="shot"><img src="assets/demo.gif" width="960" height="590" data-alt="alt_demo" alt="Faderust im Pult mit laufenden Pegeln: drei Ausgänge, Geräte und Programme"></div>
 </div>
 
 <section id="features">
@@ -99,14 +91,14 @@ footer{border-top:1px solid var(--line);padding:28px 0 48px;color:var(--muted);f
 <section>
   <h2 data-i18n="views_h">Zwei Ansichten</h2>
   <div class="two">
-    <figure><img src="assets/matrix.png" alt="Matrix-Ansicht" loading="lazy"><figcaption data-i18n="cap_m"><b>Matrix:</b> jeder Eingang auf jedem Ausgang einzeln geregelt.</figcaption></figure>
-    <figure><img src="assets/design.png" alt="Einstellungen, Seite Aussehen" loading="lazy"><figcaption data-i18n="cap_d"><b>Design:</b> Live-Vorschau mit Beispielstreifen, Designs, Kappen und Farben.</figcaption></figure>
+    <figure><img src="assets/matrix.png" data-alt="alt_matrix" alt="Matrix-Ansicht" loading="lazy"><figcaption data-i18n="cap_m"><b>Matrix:</b> jeder Eingang auf jedem Ausgang einzeln geregelt.</figcaption></figure>
+    <figure><img src="assets/design.png" data-alt="alt_design" alt="Einstellungen, Seite Aussehen" loading="lazy"><figcaption data-i18n="cap_d"><b>Design:</b> Live-Vorschau mit Beispielstreifen, Designs, Kappen und Farben.</figcaption></figure>
   </div>
 </section>
 
 <section>
   <h2 data-i18n="looks_h">Neun Designs</h2>
-  <div class="shot" style="margin-top:0"><img src="assets/designs.png" alt="Neun Designs von Dunkel bis Papier" loading="lazy"></div>
+  <div class="shot" style="margin-top:0"><img src="assets/designs.png" data-alt="alt_looks" alt="Neun Designs von Dunkel bis Papier" loading="lazy"></div>
   <p data-i18n="looks_c" style="color:var(--muted)">Dunkel, Hell, Carbon, GitHub, Mitternacht, Sonnenuntergang, Terminal-Grün, Neon-Pult und Papier. Dazu Kappen, Dichte, eigene Farben und Profile.</p>
 </section>
 
@@ -117,6 +109,14 @@ footer{border-top:1px solid var(--line);padding:28px 0 48px;color:var(--muted);f
     <li data-i18n="i2">Das Setup ist nicht signiert, deshalb warnt SmartScreen: „Weitere Informationen“ → „Trotzdem ausführen“.</li>
     <li data-i18n="i3">Faderust aus dem Startmenü öffnen. Updates meldet die App selbst.</li>
   </ol>
+</section>
+
+<section class="faq">
+    <h2 data-i18n="faq_h">Häufige Fragen</h2>
+    <h3 data-i18n="q1">Ist Faderust eine kostenlose Voicemeeter-Alternative?</h3><p data-i18n="a1">Ja. Faderust ist kostenlos und quelloffen (MIT-Lizenz). Es hat ein Pult mit Fadern und A1–A3, eine Matrix-Ansicht und eine eigene Mischung für jeden Ausgang.</p>
+    <h3 data-i18n="q2">Brauche ich VB-Cable?</h3><p data-i18n="a2">Nein. Faderust richtet eigene virtuelle Kabel ein, bis zu vier Stück.</p>
+    <h3 data-i18n="q3">Geht das mit Discord, OBS und Teams?</h3><p data-i18n="a3">Ja. Faderust kann einzelne Programme aufnehmen und dein Mikrofon samt Effekten auf ein virtuelles Kabel legen, das Discord, OBS oder Teams dann als Mikrofon verwenden.</p>
+    <h3 data-i18n="q4">Gibt es eine Linux-Version?</h3><p data-i18n="a4">Der Mixer läuft unter Windows 10 und 11. Für Linux gibt es das kleine Programm <code>faderust-send</code>, das den Ton eines Linux-Rechners an den Windows-PC schickt.</p>
 </section>
 
 <section>
@@ -131,169 +131,26 @@ footer{border-top:1px solid var(--line);padding:28px 0 48px;color:var(--muted);f
 </div>
 
 <script>
-const T={en:{
-nav_features:"Features",nav_install:"Install",
-h1:"Your sound, your mix.",
-lead:"Faderust is a lean, open audio mixer for Windows, a replacement for Voicemeeter. Every output gets its own mix, and devices may come and go while it runs.",
-dl:"Download for Windows",src:"Source code",dlinfo:"Windows 10/11 · free · MIT license",
-feat_h:"What Faderust does",
-f1h:"A desk like Voicemeeter",f1p:"A strip with fader, MUTE and A1–A3 for every device and program. Each output has a master fader.",
-f2h:"Capture programs directly",f2p:"Discord, Spotify or the browser get their own strip with effects, no extra driver needed.",
-f3h:"Its own virtual cables",f3p:"The app sets up to four “Faderust Kabel” itself. No VB-Cable required.",
-f4h:"Devices come and go",f4p:"Bluetooth off and on, USB unplugged: Faderust reconnects without interrupting the other devices.",
-f5h:"Effects per input",f5p:"Noise suppression (RNNoise), low-cut, three-band EQ and gate.",
-f6h:"Presets & Stream Deck",f6p:"Presets, tray autostart, in-app updates with signature check and a Stream Deck plugin.",
-f7h:"Echo & soundboard",f7p:"Echo as an effect per input and a soundboard for WAV and MP3 files on its own strip.",f8h:"Design to taste",f8p:"Many looks, fader caps, density and your own colors, with a live preview and profiles.",
-f9h:"Sound from a second PC",f9p:"A Linux or Windows laptop sends its sound encrypted over your home network with the small <code>faderust-send</code> program.",
-views_h:"Two views",cap_m:"<b>Matrix:</b> every input on every output, set individually.",cap_d:"<b>Design:</b> live preview with sample strips, looks, fader caps and colors.",
-looks_h:"Nine looks",looks_c:"Dark, Light, Carbon, GitHub, Midnight, Sunset, Terminal green, Neon desk and Paper. Plus fader caps, density, your own colors and profiles.",
-inst_h:"Installation",
-i1:"Download and run <code>Faderust_*_x64-setup.exe</code>. No admin rights needed.",
-i2:"The setup is not signed, so SmartScreen warns: “More info” → “Run anyway”.",
-i3:"Open Faderust from the Start menu. The app tells you about updates.",
-alpha_h:"Alpha.",alpha_p:"It runs, but it is still young. Feedback welcome: please report problems as an issue on GitHub.",alpha_l:"Report an issue",
-app_note:"The app itself is available in German and English."},
-fr:{
-nav_features:"Fonctions",nav_install:"Installation",
-h1:"Votre son, votre mix.",
-lead:"Faderust est un mixeur audio léger et ouvert pour Windows, une alternative à Voicemeeter. Chaque sortie a son propre mix, et les appareils peuvent aller et venir pendant l’utilisation.",
-dl:"Télécharger pour Windows",src:"Code source",dlinfo:"Windows 10/11 · gratuit · licence MIT",
-feat_h:"Ce que fait Faderust",
-f1h:"Une table comme Voicemeeter",f1p:"Une tranche avec fader, MUTE et A1–A3 pour chaque appareil et chaque programme. Chaque sortie a un fader master.",
-f2h:"Capturer les programmes directement",f2p:"Discord, Spotify ou le navigateur ont leur propre tranche avec effets, sans pilote supplémentaire.",
-f3h:"Ses propres câbles virtuels",f3p:"L’application installe elle-même jusqu’à quatre « Faderust Kabel ». Pas besoin de VB-Cable.",
-f4h:"Les appareils vont et viennent",f4p:"Bluetooth coupé puis rallumé, USB débranché : Faderust se reconnecte sans interrompre les autres appareils.",
-f5h:"Effets par entrée",f5p:"Réduction de bruit (RNNoise), filtre passe-haut, égaliseur 3 bandes et gate.",
-f6h:"Presets et Stream Deck",f6p:"Presets, démarrage automatique dans la zone de notification, mises à jour dans l’application avec vérification de signature et plugin Stream Deck.",
-f7h:"Écho et soundboard",f7p:"Écho comme effet par entrée et soundboard pour fichiers WAV et MP3 sur sa propre piste.",f8h:"Design sur mesure",f8p:"Nombreux styles, capuchons de fader, densité et couleurs personnelles, avec aperçu en direct et profils.",
-f9h:"Le son d’un second PC",f9p:"Un portable sous Linux ou Windows envoie son son chiffré sur le réseau domestique avec le petit programme <code>faderust-send</code>.",
-views_h:"Deux vues",cap_m:"<b>Matrice :</b> chaque entrée sur chaque sortie, réglée individuellement.",cap_d:"<b>Design :</b> aperçu en direct avec pistes d’exemple, styles, capuchons et couleurs.",
-looks_h:"Neuf styles",looks_c:"Sombre, Clair, Carbone, GitHub, Minuit, Coucher de soleil, Vert terminal, Néon et Papier. Plus capuchons, densité, couleurs personnelles et profils.",
-inst_h:"Installation",
-i1:"Téléchargez et lancez <code>Faderust_*_x64-setup.exe</code>. Aucun droit administrateur requis.",
-i2:"Le programme d’installation n’est pas signé, SmartScreen affiche donc un avertissement : « Informations complémentaires » → « Exécuter quand même ».",
-i3:"Ouvrez Faderust depuis le menu Démarrer. L’application signale elle-même les mises à jour.",
-alpha_h:"Alpha.",alpha_p:"Ça fonctionne, mais c’est encore jeune. Vos retours sont les bienvenus : signalez les problèmes via une issue sur GitHub.",alpha_l:"Signaler un problème",
-app_note:"L’application elle-même existe en allemand et en anglais."},
-es:{
-nav_features:"Funciones",nav_install:"Instalación",
-h1:"Tu sonido, tu mezcla.",
-lead:"Faderust es un mezclador de audio ligero y abierto para Windows, una alternativa a Voicemeeter. Cada salida tiene su propia mezcla y los dispositivos pueden ir y venir mientras funciona.",
-dl:"Descargar para Windows",src:"Código fuente",dlinfo:"Windows 10/11 · gratis · licencia MIT",
-feat_h:"Qué hace Faderust",
-f1h:"Una mesa como Voicemeeter",f1p:"Una tira con fader, MUTE y A1–A3 para cada dispositivo y programa. Cada salida tiene un fader master.",
-f2h:"Captura programas directamente",f2p:"Discord, Spotify o el navegador tienen su propia tira con efectos, sin controladores adicionales.",
-f3h:"Cables virtuales propios",f3p:"La aplicación configura por sí misma hasta cuatro «Faderust Kabel». No hace falta VB-Cable.",
-f4h:"Los dispositivos van y vienen",f4p:"Bluetooth apagado y encendido, USB desconectado: Faderust se reconecta sin interrumpir los demás dispositivos.",
-f5h:"Efectos por entrada",f5p:"Supresión de ruido (RNNoise), filtro paso alto, ecualizador de tres bandas y gate.",
-f6h:"Presets y Stream Deck",f6p:"Presets, inicio automático en la bandeja, actualizaciones en la aplicación con comprobación de firma y un plugin para Stream Deck.",
-f7h:"Eco y soundboard",f7p:"Eco como efecto por entrada y un soundboard para archivos WAV y MP3 en su propio canal.",f8h:"Diseño a tu gusto",f8p:"Muchos estilos, tapas de fader, densidad y colores propios, con vista previa en vivo y perfiles.",
-f9h:"Sonido de un segundo PC",f9p:"Un portátil con Linux o Windows envía su sonido cifrado por la red de casa con el pequeño programa <code>faderust-send</code>.",
-views_h:"Dos vistas",cap_m:"<b>Matriz:</b> cada entrada en cada salida, ajustada por separado.",cap_d:"<b>Diseño:</b> vista previa en vivo con canales de ejemplo, estilos, tapas y colores.",
-looks_h:"Nueve estilos",looks_c:"Oscuro, Claro, Carbono, GitHub, Medianoche, Atardecer, Verde terminal, Neón y Papel. Además tapas, densidad, colores propios y perfiles.",
-inst_h:"Instalación",
-i1:"Descarga y ejecuta <code>Faderust_*_x64-setup.exe</code>. No requiere permisos de administrador.",
-i2:"El instalador no está firmado, por eso SmartScreen avisa: «Más información» → «Ejecutar de todas formas».",
-i3:"Abre Faderust desde el menú Inicio. La propia aplicación avisa de las actualizaciones.",
-alpha_h:"Alfa.",alpha_p:"Funciona, pero todavía es joven. Tus comentarios son bienvenidos: informa de los problemas como issue en GitHub.",alpha_l:"Informar de un problema",
-app_note:"La aplicación está disponible en alemán e inglés."},
-it:{
-nav_features:"Funzioni",nav_install:"Installazione",
-h1:"Il tuo suono, il tuo mix.",
-lead:"Faderust è un mixer audio leggero e aperto per Windows, un’alternativa a Voicemeeter. Ogni uscita ha il proprio mix e i dispositivi possono andare e venire mentre è in esecuzione.",
-dl:"Scarica per Windows",src:"Codice sorgente",dlinfo:"Windows 10/11 · gratuito · licenza MIT",
-feat_h:"Cosa fa Faderust",
-f1h:"Un banco come Voicemeeter",f1p:"Una striscia con fader, MUTE e A1–A3 per ogni dispositivo e programma. Ogni uscita ha un fader master.",
-f2h:"Cattura i programmi direttamente",f2p:"Discord, Spotify o il browser hanno la propria striscia con effetti, senza driver aggiuntivi.",
-f3h:"Cavi virtuali propri",f3p:"L’app configura da sola fino a quattro «Faderust Kabel». VB-Cable non serve.",
-f4h:"I dispositivi vanno e vengono",f4p:"Bluetooth spento e riacceso, USB scollegata: Faderust si riconnette senza interrompere gli altri dispositivi.",
-f5h:"Effetti per ingresso",f5p:"Riduzione del rumore (RNNoise), filtro passa-alto, equalizzatore a tre bande e gate.",
-f6h:"Preset e Stream Deck",f6p:"Preset, avvio automatico nell’area di notifica, aggiornamenti nell’app con verifica della firma e un plugin per Stream Deck.",
-f7h:"Eco e soundboard",f7p:"Eco come effetto per ingresso e soundboard per file WAV e MP3 su una striscia propria.",f8h:"Design su misura",f8p:"Molti stili, cursori, densità e colori personali, con anteprima dal vivo e profili.",
-f9h:"Audio da un secondo PC",f9p:"Un portatile con Linux o Windows invia il suo audio cifrato sulla rete di casa con il piccolo programma <code>faderust-send</code>.",
-views_h:"Due viste",cap_m:"<b>Matrice:</b> ogni ingresso su ogni uscita, regolato singolarmente.",cap_d:"<b>Design:</b> anteprima dal vivo con strisce di esempio, stili, cursori e colori.",
-looks_h:"Nove stili",looks_c:"Scuro, Chiaro, Carbonio, GitHub, Mezzanotte, Tramonto, Verde terminale, Neon e Carta. Inoltre cursori, densità, colori personali e profili.",
-inst_h:"Installazione",
-i1:"Scarica ed esegui <code>Faderust_*_x64-setup.exe</code>. Non servono diritti di amministratore.",
-i2:"Il programma di installazione non è firmato, quindi SmartScreen avvisa: «Ulteriori informazioni» → «Esegui comunque».",
-i3:"Apri Faderust dal menu Start. Gli aggiornamenti li segnala l’app stessa.",
-alpha_h:"Alfa.",alpha_p:"Funziona, ma è ancora giovane. I feedback sono benvenuti: segnala i problemi come issue su GitHub.",alpha_l:"Segnala un problema",
-app_note:"L’app è disponibile in tedesco e inglese."},
-nl:{
-nav_features:"Functies",nav_install:"Installatie",
-h1:"Jouw geluid, jouw mix.",
-lead:"Faderust is een compacte, open audiomixer voor Windows, een alternatief voor Voicemeeter. Elke uitgang krijgt een eigen mix en apparaten mogen tijdens het gebruik komen en gaan.",
-dl:"Downloaden voor Windows",src:"Broncode",dlinfo:"Windows 10/11 · gratis · MIT-licentie",
-feat_h:"Wat Faderust kan",
-f1h:"Een mengpaneel zoals Voicemeeter",f1p:"Een kanaal met fader, MUTE en A1–A3 voor elk apparaat en elk programma. Elke uitgang heeft een masterfader.",
-f2h:"Programma’s direct opnemen",f2p:"Discord, Spotify of de browser krijgen een eigen kanaal met effecten, zonder extra stuurprogramma.",
-f3h:"Eigen virtuele kabels",f3p:"De app richt zelf tot vier “Faderust Kabel” in. VB-Cable is niet nodig.",
-f4h:"Apparaten komen en gaan",f4p:"Bluetooth uit en weer aan, USB losgekoppeld: Faderust verbindt opnieuw zonder de andere apparaten te onderbreken.",
-f5h:"Effecten per ingang",f5p:"Ruisonderdrukking (RNNoise), low-cut, driebands-EQ en gate.",
-f6h:"Presets en Stream Deck",f6p:"Presets, automatisch starten in het systeemvak, updates in de app met handtekeningcontrole en een Stream Deck-plugin.",
-f7h:"Echo en soundboard",f7p:"Echo als effect per ingang en een soundboard voor WAV- en MP3-bestanden op een eigen kanaal.",f8h:"Design naar smaak",f8p:"Veel stijlen, faderknoppen, dichtheid en eigen kleuren, met live voorbeeld en profielen.",
-f9h:"Geluid van een tweede pc",f9p:"Een laptop met Linux of Windows stuurt zijn geluid versleuteld over je thuisnetwerk met het kleine programma <code>faderust-send</code>.",
-views_h:"Twee weergaven",cap_m:"<b>Matrix:</b> elke ingang op elke uitgang afzonderlijk geregeld.",cap_d:"<b>Design:</b> live voorbeeld met voorbeeldkanalen, stijlen, knoppen en kleuren.",
-looks_h:"Negen stijlen",looks_c:"Donker, Licht, Carbon, GitHub, Middernacht, Zonsondergang, Terminalgroen, Neon en Papier. Plus knoppen, dichtheid, eigen kleuren en profielen.",
-inst_h:"Installatie",
-i1:"Download en start <code>Faderust_*_x64-setup.exe</code>. Beheerdersrechten zijn niet nodig.",
-i2:"De installer is niet ondertekend, daarom waarschuwt SmartScreen: “Meer informatie” → “Toch uitvoeren”.",
-i3:"Open Faderust via het Startmenu. De app meldt zelf updates.",
-alpha_h:"Alfa.",alpha_p:"Het werkt, maar is nog jong. Feedback is welkom: meld problemen als issue op GitHub.",alpha_l:"Probleem melden",
-app_note:"De app zelf is beschikbaar in het Duits en Engels."},
-pl:{
-nav_features:"Funkcje",nav_install:"Instalacja",
-h1:"Twój dźwięk, twój miks.",
-lead:"Faderust to lekki, otwarty mikser audio dla Windows, alternatywa dla Voicemeetera. Każde wyjście ma własny miks, a urządzenia mogą się pojawiać i znikać podczas pracy.",
-dl:"Pobierz dla Windows",src:"Kod źródłowy",dlinfo:"Windows 10/11 · za darmo · licencja MIT",
-feat_h:"Co potrafi Faderust",
-f1h:"Pulpit jak w Voicemeeterze",f1p:"Kanał z faderem, MUTE i A1–A3 dla każdego urządzenia i programu. Każde wyjście ma fader główny.",
-f2h:"Bezpośrednie przechwytywanie programów",f2p:"Discord, Spotify lub przeglądarka dostają własny kanał z efektami, bez dodatkowego sterownika.",
-f3h:"Własne kable wirtualne",f3p:"Aplikacja sama konfiguruje do czterech „Faderust Kabel”. VB-Cable nie jest potrzebny.",
-f4h:"Urządzenia przychodzą i odchodzą",f4p:"Bluetooth wyłączony i włączony, USB odłączone: Faderust łączy się ponownie, nie przerywając pozostałych urządzeń.",
-f5h:"Efekty dla każdego wejścia",f5p:"Redukcja szumów (RNNoise), filtr górnoprzepustowy, trzypasmowy korektor i bramka szumów.",
-f6h:"Presety i Stream Deck",f6p:"Presety, autostart w zasobniku, aktualizacje w aplikacji z weryfikacją podpisu oraz wtyczka Stream Deck.",
-f7h:"Echo i soundboard",f7p:"Echo jako efekt dla każdego wejścia oraz soundboard dla plików WAV i MP3 na własnym kanale.",f8h:"Wygląd na miarę",f8p:"Wiele stylów, gałki faderów, gęstość i własne kolory, z podglądem na żywo i profilami.",
-f9h:"Dźwięk z drugiego komputera",f9p:"Laptop z Linuksem lub Windowsem wysyła swój dźwięk szyfrowany przez sieć domową za pomocą małego programu <code>faderust-send</code>.",
-views_h:"Dwa widoki",cap_m:"<b>Macierz:</b> każde wejście na każdym wyjściu, regulowane osobno.",cap_d:"<b>Wygląd:</b> podgląd na żywo z przykładowymi kanałami, style, gałki i kolory.",
-looks_h:"Dziewięć stylów",looks_c:"Ciemny, Jasny, Carbon, GitHub, Północ, Zachód słońca, Zielony terminal, Neon i Papier. Do tego gałki, gęstość, własne kolory i profile.",
-inst_h:"Instalacja",
-i1:"Pobierz i uruchom <code>Faderust_*_x64-setup.exe</code>. Uprawnienia administratora nie są potrzebne.",
-i2:"Instalator nie jest podpisany, więc SmartScreen ostrzega: „Więcej informacji” → „Uruchom mimo to”.",
-i3:"Otwórz Faderust z menu Start. O aktualizacjach informuje sama aplikacja.",
-alpha_h:"Alfa.",alpha_p:"Działa, ale jest jeszcze młody. Opinie mile widziane: zgłaszaj problemy jako issue na GitHubie.",alpha_l:"Zgłoś problem",
-app_note:"Sama aplikacja jest dostępna po niemiecku i angielsku."}};
 const NAMES={de:"Deutsch",en:"English",fr:"Français",es:"Español",it:"Italiano",nl:"Nederlands",pl:"Polski"};
-const DE={};document.querySelectorAll("[data-i18n]").forEach(e=>DE[e.dataset.i18n]=e.innerHTML);
-DE.app_note="Die App selbst gibt es auf Deutsch und Englisch.";
+const PAGE=document.documentElement.lang, ROOT=document.documentElement.dataset.root;
+const url=l=>ROOT+(l==="en"?"":l+"/");
 const sel=document.getElementById("lang");
 for(const k in NAMES){const o=document.createElement("option");o.value=k;o.textContent=NAMES[k];sel.appendChild(o)}
-let ver=null;
-function setLang(l){
-  if(!NAMES[l])l="de";
-  document.documentElement.lang=l;
-  document.querySelectorAll("[data-i18n]").forEach(e=>{const v=l==="de"?DE[e.dataset.i18n]:T[l][e.dataset.i18n];if(v!=null)e.innerHTML=v});
-  document.getElementById("appnote").textContent=l==="de"?DE.app_note:T[l].app_note;
-  sel.value=l;
-  try{localStorage.setItem("lang",l)}catch(e){}
-  fillVersion();
+sel.value=PAGE;
+sel.onchange=()=>{try{localStorage.setItem("lang",sel.value)}catch(e){}location.href=url(sel.value)+location.hash};
+// The start page is English; visitors with another language are taken to theirs.
+if(PAGE==="en"){
+  let l=null;try{l=localStorage.getItem("lang")}catch(e){}
+  if(!NAMES[l])l=(navigator.language||"en").slice(0,2).toLowerCase();
+  if(l!=="en"&&NAMES[l])location.replace(url(l)+location.hash);
 }
-function fillVersion(){
-  if(!ver)return;
-  document.getElementById("alpha").textContent="Alpha "+ver.replace(/^v/,"").replace(/-alpha.*/,"");
-  const l=document.documentElement.lang;
-  document.getElementById("dlinfo").textContent=(l==="de"?"Windows 10/11 · kostenlos · MIT-Lizenz":T[l].dlinfo)+" · "+ver;
-}
-sel.onchange=()=>setLang(sel.value);
-let l=null;try{l=localStorage.getItem("lang")}catch(e){}
-if(!l||!NAMES[l])l=(navigator.language||"de").slice(0,2).toLowerCase();
-setLang(NAMES[l]?l:"en");
 fetch("https://api.github.com/repos/Niklas970/faderust/releases/latest").then(r=>r.ok?r.json():null).then(j=>{
   if(!j)return;
-  ver=j.tag_name;
+  const ver=j.tag_name;
   const a=(j.assets||[]).find(a=>/setup\.exe$/.test(a.name));
   if(a)document.getElementById("dl").href=a.browser_download_url;
-  fillVersion();
+  document.getElementById("alpha").textContent="Alpha "+ver.replace(/^v/,"").replace(/-alpha.*/,"");
+  document.getElementById("dlinfo").textContent+=" · "+ver;
 }).catch(()=>{});
 </script>
 </body>
