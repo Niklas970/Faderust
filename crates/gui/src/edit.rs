@@ -686,6 +686,13 @@ impl App {
                 }
                 self.dialog = None;
             }
+            Edit::PresetTrigger(name, when) => {
+                let when = Some(when).filter(|w| !w.is_empty());
+                if let Err(e) = faderust_core::state::set_preset_trigger(&name, when, &self.core) {
+                    self.say("error", e);
+                }
+                self.refresh_presets();
+            }
             Edit::DeletePreset(name) => {
                 if let Err(e) = faderust_core::delete_preset(name, &self.core) {
                     self.say("error", e);

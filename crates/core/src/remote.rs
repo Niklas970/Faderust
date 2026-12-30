@@ -605,6 +605,7 @@ mod tests {
         let state = State::of(&config);
         assert!(state.matches(&config));
         config.presets.push(crate::config::Preset {
+            when: None,
             name: "A".into(),
             gains: config.gains.clone(),
         });
