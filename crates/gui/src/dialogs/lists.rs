@@ -3,18 +3,70 @@
 use super::*;
 use iced::widget::column;
 
+fn trigger_label(when: &str) -> String {
+    match when.split_once(':') {
+        Some(("app", exe)) => format!("{} {exe}", tr("Wenn Programm startet:")),
+        Some(("device", name)) => format!("{} {name}", tr("Wenn verbunden:")),
+        _ => tr("Nie"),
+    }
+}
+
+/// Never, the programs playing now and the playback devices.
+fn preset_triggers(app: &App) -> Vec<Choice> {
+    let apps = app.apps_data.iter().flat_map(|a| &a.apps);
+    let keys = std::iter::once(String::new())
+        .chain(apps.map(|a| faderust_core::auto::app_key(&a.exe)))
+        .chain(
+            app.devs
+                .outputs
+                .iter()
+                .map(|d| faderust_core::auto::device_key(&d.name)),
+        );
+    keys.map(|id| Choice {
+        label: trigger_label(&id),
+        id,
+    })
+    .collect()
+}
+
 pub(super) fn presets(app: &App) -> Element<'_, Message> {
-    let mut list = column![].spacing(8);
+    let triggers = preset_triggers(app);
+    let mut list = column![].spacing(12);
     for p in &app.presets {
+        let when = app.config_preset_trigger(p).unwrap_or_default();
+        let mut choices = triggers.clone();
+        // The chosen one stays listed while it is away.
+        if !choices.iter().any(|c| c.id == when) {
+            choices.push(Choice {
+                label: trigger_label(&when),
+                id: when.clone(),
+            });
+        }
+        let current = choices.iter().find(|c| c.id == when).cloned();
+        let name = p.clone();
+        let auto = row![
+            text(tr("Automatisch laden")).size(13).color(muted_color()),
+            pick_list(choices, current, move |c| edit(Edit::PresetTrigger(
+                name.clone(),
+                c.id
+            )))
+            .width(Length::Fill),
+        ]
+        .spacing(8)
+        .align_y(Vertical::Center);
         list = list.push(
-            row![
-                container(text(p.clone()).size(14).color(text_color())).width(Length::Fill),
-                btn("Laden", edit(Edit::LoadPreset(p.clone())), true),
-                btn("Export", edit(Edit::ExportPreset(p.clone())), false),
-                btn("Löschen", edit(Edit::DeletePreset(p.clone())), false),
+            column![
+                row![
+                    container(text(p.clone()).size(14).color(text_color())).width(Length::Fill),
+                    btn("Laden", edit(Edit::LoadPreset(p.clone())), true),
+                    btn("Export", edit(Edit::ExportPreset(p.clone())), false),
+                    btn("Löschen", edit(Edit::DeletePreset(p.clone())), false),
+                ]
+                .spacing(8)
+                .align_y(Vertical::Center),
+                auto,
             ]
-            .spacing(8)
-            .align_y(Vertical::Center),
+            .spacing(6),
         );
     }
     let body = column![

@@ -356,9 +356,15 @@ impl App {
         } else {
             Subscription::none()
         };
+        let auto = if self.auto_wants != (false, false) {
+            iced::time::every(Duration::from_secs(3)).map(|_| Message::PollAuto)
+        } else {
+            Subscription::none()
+        };
         Subscription::batch([
             iced::time::every(Duration::from_millis(every)).map(Message::Frame),
             poll,
+            auto,
             window::close_requests().map(Message::WindowClose),
             iced::event::listen_with(|event, _, id| match event {
                 iced::Event::Window(window::Event::Resized(size)) => {

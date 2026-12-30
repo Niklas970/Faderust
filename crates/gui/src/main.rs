@@ -429,6 +429,12 @@ pub struct App {
     /// Ducking per input, like `fx`.
     pub duck: Vec<Duck>,
     pub presets: Vec<String>,
+    /// What was there at the last look for presets that load by themselves;
+    /// `None` before the first look.
+    auto_seen: Option<std::collections::HashSet<String>>,
+    /// Some preset waits for a program, and some for a device.
+    auto_wants: (bool, bool),
+    auto_polling: bool,
     /// Buttons of the soundboard and the sounds decoded so far.
     pub sounds: Vec<faderust_core::config::Sound>,
     sound_cache: std::collections::HashMap<String, Arc<faderust_core::soundboard::Sample>>,
@@ -652,6 +658,8 @@ pub enum Edit {
     ExportPreset(String),
     ImportPreset,
     DeletePreset(String),
+    /// What loads a preset by itself; empty is nothing.
+    PresetTrigger(String, String),
     Soundboard(bool),
     SoundPlay(usize),
     SoundStop,
@@ -737,6 +745,9 @@ pub enum Message {
     Frame(Instant),
     /// Refreshes the list of open programs (only while "Beendete" is chosen).
     PollApps,
+    /// Time to look for programs and devices that load a preset.
+    PollAuto,
+    AutoSeen(Option<std::collections::HashSet<String>>),
     Shot(window::Screenshot),
     Id(Option<window::Id>),
     Loaded(Loaded),
