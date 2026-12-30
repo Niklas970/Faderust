@@ -137,6 +137,9 @@ pub struct Preset {
     pub name: String,
     /// `gains[input][output]`, like [`Config::gains`].
     pub gains: Vec<Vec<Gain>>,
+    /// Loads by itself when this appears, see [`crate::auto`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub when: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -278,9 +281,11 @@ impl Config {
         let preset = Preset {
             name: name.to_string(),
             gains: self.gains.clone(),
+            when: None,
         };
         match self.presets.iter_mut().find(|p| p.name == name) {
-            Some(p) => *p = preset,
+            // Saving again keeps what loads it.
+            Some(p) => p.gains = preset.gains,
             None => self.presets.push(preset),
         }
     }

@@ -167,6 +167,9 @@ impl App {
             fx: vec![],
             duck: vec![],
             presets: vec![],
+            auto_seen: None,
+            auto_wants: (false, false),
+            auto_polling: false,
             sounds: vec![],
             sound_cache: Default::default(),
             new_preset: String::new(),
@@ -292,9 +295,46 @@ impl App {
         self.set_look(|p| p.soundboard = on);
     }
 
+    pub(crate) fn config_preset_trigger(&self, name: &str) -> Option<String> {
+        let config = self.core.config.lock().unwrap_or_else(|e| e.into_inner());
+        let preset = config.presets.iter().find(|p| p.name == name)?;
+        preset.when.clone()
+    }
+
     pub(crate) fn refresh_presets(&mut self) {
         let cfg = self.core.config.lock().unwrap_or_else(|e| e.into_inner());
         self.presets = cfg.presets.iter().map(|p| p.name.clone()).collect();
+        let wants = |kind: &str| {
+            cfg.presets
+                .iter()
+                .any(|p| p.when.as_ref().is_some_and(|w| w.starts_with(kind)))
+        };
+        self.auto_wants = (wants("app:"), wants("device:"));
+        // Look afresh: what is already there must not count as new.
+        self.auto_seen = None;
+    }
+
+    /// Loads the preset whose program or device has just appeared.
+    fn auto_load(&mut self, now: std::collections::HashSet<String>) {
+        let Some(before) = self.auto_seen.replace(now) else {
+            return;
+        };
+        let name = {
+            let config = self.core.config.lock().unwrap_or_else(|e| e.into_inner());
+            let now = self.auto_seen.as_ref().expect("just set");
+            faderust_core::auto::fired(&config.presets, &before, now).map(str::to_owned)
+        };
+        let Some(name) = name else {
+            return;
+        };
+        faderust_core::log::write(&format!("preset loaded by itself: {name}"));
+        match faderust_core::load_preset(name.clone(), &self.core) {
+            Ok(()) => self.say(
+                "info",
+                format!("{} {name}", i18n::tr("Preset automatisch geladen:")),
+            ),
+            Err(e) => self.say("error", e),
+        }
     }
 
     /// Takes the engine's latest snapshot into the strips and outputs.
@@ -924,6 +964,23 @@ impl App {
                     m.cache.clear();
                     let muted = m.muted;
                     self.send(Command::SetMasterMuted(o, muted));
+                }
+            }
+            Message::PollAuto => {
+                // One look at a time, like the program list.
+                if !self.auto_polling {
+                    self.auto_polling = true;
+                    let (apps, devices) = self.auto_wants;
+                    self.jobs.push(blocking(
+                        move || faderust_core::auto::present(apps, devices),
+                        Message::AutoSeen,
+                    ));
+                }
+            }
+            Message::AutoSeen(now) => {
+                self.auto_polling = false;
+                if let Some(now) = now {
+                    self.auto_load(now);
                 }
             }
             Message::PollApps => {

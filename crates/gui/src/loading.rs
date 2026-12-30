@@ -94,6 +94,8 @@ impl App {
         self.dialog_error.clear();
         match self.dialog {
             Some(Dialog::Windows) => self.load_windows(),
+            // The choices for what loads a preset.
+            Some(Dialog::Presets) => Task::batch([self.load_apps(), self.load_devices()]),
             Some(Dialog::Apps) => {
                 self.input_devices = self.config().inputs.into_iter().map(|i| i.device).collect();
                 Task::batch([self.load_apps(), self.load_windows(), self.load_devices()])
