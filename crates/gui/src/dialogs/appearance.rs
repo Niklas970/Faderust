@@ -39,7 +39,6 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
             edit(Edit::Signal((*hex).into())),
         ))
     });
-    let lang_now = app.lang();
     let accent_card = card(
         "Akzentfarbe",
         column![
@@ -559,14 +558,6 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
                     })
                     .collect(),
             ),
-        ),
-        line(),
-        setting_row(
-            "Sprache",
-            segmented(vec![
-                ("Deutsch".into(), lang_now == "de", edit(Edit::Lang("de"))),
-                ("English".into(), lang_now == "en", edit(Edit::Lang("en"))),
-            ]),
         ),
         line(),
         reset,
