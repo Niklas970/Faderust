@@ -495,7 +495,6 @@ impl App {
                 };
                 p.meter_line = v == 4;
             }),
-            Edit::Density(v) => self.set_look(|p| p.density = Some(v)),
             Edit::ProfileName(t) => self.profile_name = t,
             Edit::ProfileSave => {
                 let name = self.profile_name.trim().to_string();

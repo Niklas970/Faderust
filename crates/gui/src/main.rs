@@ -629,7 +629,6 @@ pub enum Edit {
     StripSymbol(String, String),
     /// Shape of the meter: 0 bar, 1 segments, 2 dots, 3 blocks, 4 line.
     MeterForm(u8),
-    Density(u8),
     ProfileName(String),
     ProfileSave,
     ResetAsk(bool),

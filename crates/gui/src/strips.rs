@@ -814,23 +814,14 @@ impl App {
             .into(),
             None => content,
         };
-        container(content)
-            .padding(self.prefs.card_pad())
+        let card = container(content)
+            .padding(self.card_pad())
             .width(width)
             .height(Length::Fill)
             .align_x(Horizontal::Center)
             .style(move |_| container::Style {
                 // Strips are raised panels: a little lighter, with a shadow.
                 background: Some(Background::Color(mix(panel(), Color::WHITE, 0.045))),
-                shadow: iced::Shadow {
-                    color: Color {
-                        a: 0.55,
-                        ..Color::BLACK
-                    },
-                    // No blur: a blurred shadow is slow in software drawing.
-                    offset: iced::Vector::new(0.0, 2.0),
-                    blur_radius: 0.0,
-                },
                 border: Border {
                     // A strip with signal gets a faint signal-coloured edge.
                     color: if active {
@@ -840,6 +831,23 @@ impl App {
                     },
                     width: 1.0,
                     radius: corner(8.0).into(),
+                },
+                ..container::Style::default()
+            });
+        // The shadow is a dark plate peeking out below: a real shadow gets
+        // painted over the strip by the software renderer.
+        container(card)
+            .padding(iced::Padding::default().bottom(2))
+            .width(width)
+            .height(Length::Fill)
+            .style(|_| container::Style {
+                background: Some(Background::Color(Color {
+                    a: 0.55,
+                    ..Color::BLACK
+                })),
+                border: Border {
+                    radius: corner(8.0).into(),
+                    ..Border::default()
                 },
                 ..container::Style::default()
             })
@@ -1212,7 +1220,8 @@ impl App {
         self.card(
             column![
                 self.pick(o, DesignGroup::Strips, head),
-                if self.slim() {
+                // Only the mini window has no room for the device name.
+                if self.is_mini() {
                     Element::from(space().height(0))
                 } else {
                     Self::note(o, &m.note, m.note_on)

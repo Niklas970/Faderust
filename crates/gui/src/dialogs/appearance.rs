@@ -404,19 +404,6 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
         }
         col.push(line)
     });
-    let density = app.prefs.density.unwrap_or(1);
-    let space_card = card(
-        "Dichte",
-        column![
-            hint("Abstand der Streifen"),
-            segmented(vec![
-                ("Kompakt".into(), density == 0, edit(Edit::Density(0))),
-                ("Normal".into(), density == 1, edit(Edit::Density(1))),
-                ("Luftig".into(), density == 2, edit(Edit::Density(2))),
-            ]),
-        ]
-        .spacing(8),
-    );
     let styles = ["Schlicht", "Studio", "Kompakt"]
         .iter()
         .zip(0u8..)
@@ -503,7 +490,7 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
             app,
             G::Strips,
             "Streifen",
-            vec![head_card, visible_card, edge_card, space_card]
+            vec![head_card, visible_card, edge_card]
         ),
         design_group(app, G::Fader, "Fader", vec![fader_card]),
         design_group(

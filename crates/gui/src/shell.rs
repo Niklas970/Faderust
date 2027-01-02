@@ -117,7 +117,6 @@ pub struct DesignSnap {
     pub part_colors: std::collections::BTreeMap<String, String>,
     pub button_look: String,
     pub meter_look: u8,
-    pub density: Option<u8>,
     pub cap_square: bool,
     pub scale_off: bool,
     pub glow_off: bool,
@@ -156,7 +155,6 @@ impl Prefs {
             part_colors: self.part_colors.clone(),
             button_look: self.button_look.clone(),
             meter_look: self.meter_look,
-            density: self.density,
             cap_square: self.cap_square,
             scale_off: self.scale_off,
             glow_off: self.glow_off,
@@ -239,7 +237,6 @@ impl Prefs {
                 self.slim_strips = true;
                 self.button_row = true;
                 self.hide_readout = true;
-                self.density = Some(0);
             }
         }
     }
@@ -256,7 +253,6 @@ impl Prefs {
         self.part_colors = d.part_colors;
         self.button_look = d.button_look;
         self.meter_look = d.meter_look;
-        self.density = d.density;
         self.cap_square = d.cap_square;
         self.scale_off = d.scale_off;
         self.glow_off = d.glow_off;
@@ -283,24 +279,6 @@ impl Prefs {
         self.hide_mute = d.hide_mute;
         self.hide_fx = d.hide_fx;
         true
-    }
-
-    /// Space between the strips.
-    pub fn gap(&self) -> f32 {
-        match self.density.unwrap_or(1) {
-            0 => 4.0,
-            2 => 18.0,
-            _ => 10.0,
-        }
-    }
-
-    /// Padding inside a strip card.
-    pub fn card_pad(&self) -> [u16; 2] {
-        match self.density.unwrap_or(1) {
-            0 => [6, 3],
-            2 => [14, 10],
-            _ => [10, 6],
-        }
     }
 }
 
@@ -383,8 +361,6 @@ pub struct Prefs {
     /// Arrows on the strips to move them.
     /// Meter shape: 0 bar/segments, 1 dots, 2 blocks.
     pub meter_look: u8,
-    /// Spacing of the desk: 0 compact, 1 normal (default), 2 airy.
-    pub density: Option<u8>,
     /// Saved design profiles: name and the design as JSON.
     pub profiles: std::collections::BTreeMap<String, String>,
     /// Look of the keys: empty (standard), flat, glow, pill, neon, hardware, tile.

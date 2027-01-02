@@ -55,7 +55,7 @@ impl App {
                 .map(|o| self.master(o))
                 .collect(),
             false,
-            self.prefs.gap(),
+            self.gap(),
         );
         let devices = Self::section(
             Self::heading(
@@ -68,7 +68,7 @@ impl App {
                 .map(|i| self.strip(i))
                 .collect(),
             false,
-            self.prefs.gap(),
+            self.gap(),
         );
         let silent = self.strips.iter().filter(|s| s.program && s.hidden).count();
         // "+ Programm" opens the programs window; silent programs that left
@@ -113,7 +113,7 @@ impl App {
             Self::heading("PROGRAMME", Some(extra), self.tight()),
             shown,
             true,
-            self.prefs.gap(),
+            self.gap(),
         );
         row![outputs, Self::divider(), devices, Self::divider(), programs]
             .spacing(2)
