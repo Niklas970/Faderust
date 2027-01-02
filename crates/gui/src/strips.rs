@@ -182,7 +182,7 @@ impl App {
                                     Color::TRANSPARENT
                                 },
                                 width: 1.0,
-                                radius: 3.0.into(),
+                                radius: corner(3.0).into(),
                             },
                             ..button::Style::default()
                         })
@@ -392,11 +392,15 @@ impl App {
     pub(crate) fn strip_name<'a>(&self, s: &'a Strip, i: usize) -> Element<'a, Message> {
         let mut col = column![].spacing(4).width(Length::Fill);
         let full = !self.is_mini();
-        let cross_up = self.prefs.strip_head && full && s.program;
-        if self.prefs.strip_head && full {
+        let symbol = self.mark(&s.device).and_then(|m| icons::symbol(&m.symbol));
+        // An own symbol shows even when the heads have none.
+        let with_icon = full && (self.prefs.strip_head || symbol.is_some());
+        let cross_up = with_icon && s.program;
+        let named = !self.prefs.hide_name;
+        if with_icon {
             let color = self.head_tint(&s.device).unwrap_or_else(accent_light);
             let icon = Canvas::new(icons::Icon {
-                glyph: icons::glyph_for(&s.label, s.program),
+                glyph: symbol.unwrap_or_else(|| icons::glyph_for(&s.label, s.program)),
                 color,
                 on: false,
             })
@@ -415,16 +419,21 @@ impl App {
                 Element::from(icon)
             });
         }
-        col = col.push(if s.program && !cross_up {
+        if s.program && !cross_up {
             // Without the symbol it sits next to the name.
-            Element::from(
-                row![Self::name_label(&s.label), Self::close_button(i)]
+            let name: Element<'_, Message> = if named {
+                Self::name_label(&s.label)
+            } else {
+                space().width(Length::Fill).into()
+            };
+            col = col.push(
+                row![name, Self::close_button(i)]
                     .spacing(4)
                     .align_y(Vertical::Center),
-            )
-        } else {
-            Self::name_label(&s.label)
-        });
+            );
+        } else if named {
+            col = col.push(Self::name_label(&s.label));
+        }
         if self.prefs.strip_history && full {
             col = col.push(
                 Canvas::new(widgets::Sparkline {
@@ -442,6 +451,7 @@ impl App {
         // Dragging the head moves the strip.
         iced::widget::mouse_area(col)
             .on_press(Message::DragStart(i))
+            .on_right_press(Message::Open(Some(Dialog::Fx(i))))
             .into()
     }
 
@@ -485,7 +495,7 @@ impl App {
         .style(|_| container::Style {
             background: Some(Background::Color(panel_2())),
             border: Border {
-                radius: 3.0.into(),
+                radius: corner(3.0).into(),
                 ..Border::default()
             },
             ..container::Style::default()
@@ -594,6 +604,55 @@ impl App {
             };
             return value.color(if muted { muted_color() } else { on }).into();
         }
+        let width = if compact { 66 } else { 88 };
+        match self.prefs.readout_style {
+            // A pill in the accent colour.
+            1 => {
+                let tone = if muted { muted_color() } else { accent_light() };
+                return container(value.color(tone).center())
+                    .width(width)
+                    .padding([4, 0])
+                    .center_x(width)
+                    .style(move |_| container::Style {
+                        background: Some(Background::Color(Color { a: 0.18, ..tone })),
+                        border: Border {
+                            radius: corner(11.0).into(),
+                            ..Border::default()
+                        },
+                        ..container::Style::default()
+                    })
+                    .into();
+            }
+            // Large, readable from across the room.
+            2 => {
+                return value
+                    .size(if compact { 16 } else { 22 })
+                    .color(if muted { muted_color() } else { text_color() })
+                    .into();
+            }
+            // The number with a bar that shows where the fader stands.
+            3 => {
+                let share = (scale::to_pos(db).clamp(0.0, 1.0) * 100.0).round() as u16;
+                let bar = |part: u16, color: Color| {
+                    container(space().height(0))
+                        .width(Length::FillPortion(part.max(1)))
+                        .height(4)
+                        .style(move |_| container::Style {
+                            background: Some(Background::Color(color)),
+                            ..container::Style::default()
+                        })
+                };
+                let tone = if muted { muted_color() } else { accent() };
+                return column![
+                    value.color(muted_color()),
+                    row![bar(share, tone), bar(100 - share, panel_2())].width(width),
+                ]
+                .spacing(3)
+                .align_x(Horizontal::Center)
+                .into();
+            }
+            _ => {}
+        }
         // The value in a small recessed display, like the window on a cap.
         let lcd = (!self.prefs.lcd_color.is_empty()).then(|| style::hex(&self.prefs.lcd_color));
         container(
@@ -607,9 +666,9 @@ impl App {
                 })
                 .center(),
         )
-        .width(if compact { 66 } else { 88 })
+        .width(width)
         .padding([4, 0])
-        .center_x(if compact { 66 } else { 88 })
+        .center_x(width)
         .style(move |_| container::Style {
             background: Some(Background::Color(match lcd {
                 Some(c) => style::mix(c, Color::BLACK, 0.9),
@@ -618,7 +677,7 @@ impl App {
             border: Border {
                 color: rgb(44, 47, 51),
                 width: 1.0,
-                radius: 5.0.into(),
+                radius: corner(5.0).into(),
             },
             ..container::Style::default()
         })
@@ -631,25 +690,45 @@ impl App {
         // one meter colour, unless the user has chosen otherwise.
         let ink = self.prefs.mode == "paper";
         fader::Parts {
-            segments: self.prefs.meter_segments,
+            segments: self.prefs.meter_segments || self.prefs.meter_look == 2,
             peak: !self.prefs.peak_off,
-            zero_mark: self.prefs.zero_mark,
             square_cap: self.prefs.cap_square || ink,
             scale: !self.prefs.scale_off,
-            glow: !self.prefs.glow_off,
-            one_color: self.prefs.one_color || ink,
-            accent_cap: self.prefs.accent_cap,
+            one_color: ink,
             cap_value: !self.prefs.cap_value_off,
-            thin_track: self.prefs.thin_track || ink,
+            thin_track: ink,
             grip_cap: self.prefs.grip_cap,
+            cap_style: self.prefs.cap_style,
             meter_line: self.prefs.meter_line,
-            meter_look: self.prefs.meter_look,
+            meter_look: u8::from(self.prefs.meter_look == 1),
         }
+    }
+
+    pub(crate) fn mark(&self, id: &str) -> Option<&shell::StripMark> {
+        self.prefs.strip_marks.get(id)
+    }
+
+    /// Changes the own colour or symbol of a strip; nothing left drops it.
+    pub(crate) fn set_mark(&mut self, id: String, change: impl FnOnce(&mut shell::StripMark)) {
+        self.set_look(|p| {
+            let mark = p.strip_marks.entry(id.clone()).or_default();
+            change(mark);
+            if *mark == shell::StripMark::default() {
+                p.strip_marks.remove(&id);
+            }
+        });
+    }
+
+    fn mark_color(&self, id: &str) -> Option<Color> {
+        let c = &self.mark(id)?.color;
+        (!c.is_empty()).then(|| style::hex(c))
     }
 
     /// The colour of a strip when strips are coloured: stable per input.
     pub(crate) fn tint_of(&self, id: &str) -> Option<Color> {
-        if self.prefs.strip_colors {
+        if let Some(c) = self.mark_color(id) {
+            Some(c)
+        } else if self.prefs.strip_colors {
             Some(Self::palette_color(id))
         } else {
             style::part(style::Part::Bar)
@@ -667,6 +746,9 @@ impl App {
 
     /// The colour of the band and symbol in a strip head.
     pub(crate) fn head_tint(&self, id: &str) -> Option<Color> {
+        if let Some(c) = self.mark_color(id) {
+            return Some(c);
+        }
         (self.prefs.strip_colors || self.prefs.strip_head)
             .then(|| style::part(style::Part::Head).unwrap_or_else(|| Self::palette_color(id)))
     }
@@ -733,7 +815,7 @@ impl App {
                             rgb(21, 23, 26)
                         })),
                         border: Border {
-                            radius: 2.0.into(),
+                            radius: corner(2.0).into(),
                             ..Border::default()
                         },
                         ..container::Style::default()
@@ -762,7 +844,6 @@ impl App {
         active: bool,
         tint: Option<Color>,
     ) -> Element<'a, Message> {
-        let relief = self.prefs.relief;
         let content = match tint {
             Some(t) => column![
                 container(space().height(0))
@@ -771,7 +852,7 @@ impl App {
                     .style(move |_| container::Style {
                         background: Some(Background::Color(t)),
                         border: Border {
-                            radius: 2.0.into(),
+                            radius: corner(2.0).into(),
                             ..Border::default()
                         },
                         ..container::Style::default()
@@ -782,30 +863,14 @@ impl App {
             .into(),
             None => content,
         };
-        container(content)
-            .padding(self.prefs.card_pad())
+        let card = container(content)
+            .padding(self.card_pad())
             .width(width)
             .height(Length::Fill)
             .align_x(Horizontal::Center)
             .style(move |_| container::Style {
-                background: Some(Background::Color(if relief {
-                    mix(panel(), Color::WHITE, 0.045)
-                } else {
-                    panel()
-                })),
-                shadow: if relief {
-                    iced::Shadow {
-                        color: Color {
-                            a: 0.55,
-                            ..Color::BLACK
-                        },
-                        // No blur: a blurred shadow is slow in software drawing.
-                        offset: iced::Vector::new(0.0, 2.0),
-                        blur_radius: 0.0,
-                    }
-                } else {
-                    iced::Shadow::default()
-                },
+                // Strips are raised panels: a little lighter, with a shadow.
+                background: Some(Background::Color(mix(panel(), Color::WHITE, 0.045))),
                 border: Border {
                     // A strip with signal gets a faint signal-coloured edge.
                     color: if active {
@@ -814,7 +879,24 @@ impl App {
                         hairline()
                     },
                     width: 1.0,
-                    radius: 8.0.into(),
+                    radius: corner(8.0).into(),
+                },
+                ..container::Style::default()
+            });
+        // The shadow is a dark plate peeking out below: a real shadow gets
+        // painted over the strip by the software renderer.
+        container(card)
+            .padding(iced::Padding::default().bottom(2))
+            .width(width)
+            .height(Length::Fill)
+            .style(|_| container::Style {
+                background: Some(Background::Color(Color {
+                    a: 0.55,
+                    ..Color::BLACK
+                })),
+                border: Border {
+                    radius: corner(8.0).into(),
+                    ..Border::default()
                 },
                 ..container::Style::default()
             })
@@ -892,7 +974,7 @@ impl App {
                 .on_press(msg)
                 .style(key(Look::Secondary))
         };
-        let foot: Element<'_, Message> = if self.is_mini() {
+        let foot: Element<'_, Message> = if self.is_mini() || self.prefs.hide_fx {
             space().height(0).into()
         } else {
             small("Effekte", Message::Open(Some(Dialog::Fx(i))), 72.0).into()
@@ -955,17 +1037,18 @@ impl App {
             .padding(0)
             .on_press(Message::Mute(i))
             .style(mute_style(s.muted));
-            let mut r = row![
-                dialogs::tip(mute, "Stumm"),
-                cell(
+            let mut r = row![].spacing(3).align_y(Vertical::Center);
+            if !self.prefs.hide_mute {
+                r = r.push(dialogs::tip(mute, "Stumm"));
+            }
+            if !self.prefs.hide_fx {
+                r = r.push(cell(
                     icons::Glyph::Sliders,
                     Message::Open(Some(Dialog::Fx(i))),
                     Look::Secondary,
-                    "Effekte"
-                ),
-            ]
-            .spacing(3)
-            .align_y(Vertical::Center);
+                    "Effekte",
+                ));
+            }
             if self.prefs.echo_button {
                 let on = self.fx.get(i).is_some_and(|f| f.echo);
                 r = r.push(cell(
@@ -981,21 +1064,30 @@ impl App {
             }
             r.into()
         } else {
-            column![Self::mute_button(s.muted, Message::Mute(i), "MUTE"), foot]
+            let mute: Element<'_, Message> = if self.prefs.hide_mute {
+                space().height(0).into()
+            } else {
+                Self::mute_button(s.muted, Message::Mute(i), "MUTE")
+            };
+            column![mute, foot]
                 .spacing(8)
                 .align_x(Horizontal::Center)
                 .into()
         };
-        let top: Element<'_, Message> = Self::chips(
-            &s.routes,
-            &self
-                .outs
-                .iter()
-                .map(|m| m.label.clone())
-                .collect::<Vec<_>>(),
-            Some(i),
-            narrow,
-        );
+        let top: Element<'_, Message> = if self.prefs.hide_chips {
+            space().height(0).into()
+        } else {
+            Self::chips(
+                &s.routes,
+                &self
+                    .outs
+                    .iter()
+                    .map(|m| m.label.clone())
+                    .collect::<Vec<_>>(),
+                Some(i),
+                narrow,
+            )
+        };
         let edge_off = if s.program {
             self.prefs.program_edge_off
         } else {
@@ -1043,7 +1135,9 @@ impl App {
         part: impl Into<Element<'a, Message>>,
     ) -> Element<'a, Message> {
         let part = part.into();
-        if i != SAMPLE {
+        // A part that is switched off gets no frame: it would stretch over
+        // the free room.
+        if i != SAMPLE || part.as_widget().size().height == Length::Fixed(0.0) {
             return part;
         }
         iced::widget::stack![part, self.pick_area(group)].into()
@@ -1080,7 +1174,7 @@ impl App {
                 border: Border {
                     color: if open { accent() } else { Color::TRANSPARENT },
                     width: 1.5,
-                    radius: 5.0.into(),
+                    radius: corner(5.0).into(),
                 },
                 ..container::Style::default()
             }
@@ -1101,7 +1195,7 @@ impl App {
             self.strip_view(prog, SAMPLE),
         ]
         .spacing(10)
-        .height(Length::Fixed(440.0))
+        .height(Length::Fixed(540.0))
         .into()
     }
 
@@ -1147,33 +1241,60 @@ impl App {
         .style(|_| container::Style {
             background: Some(Background::Color(accent())),
             border: Border {
-                radius: 3.0.into(),
+                radius: corner(3.0).into(),
                 ..Border::default()
             },
             ..container::Style::default()
         });
+        let close: Element<'_, Message> = dialogs::tip(
+            button(Self::close_glyph(0.0))
+                .width(22)
+                .height(22)
+                .padding(0)
+                .on_press(Message::Edit(Edit::HideOut(o, true)))
+                .style(key(Look::Secondary)),
+            "Ausgang ausblenden",
+        );
+        // A narrow strip has no room for the close button next to the name:
+        // it moves to the right of the A button.
+        let (beside_name, beside_chip) = if self.slim() {
+            (None, Some(close))
+        } else {
+            (Some(close), None)
+        };
         // The A button stays under the name.
-        let tag = container(chip).center_x(Length::Fill);
-        // The close button sits next to the name.
-        let head = row![
-            Self::name_label(&m.label),
-            dialogs::tip(
-                button(Self::close_glyph(0.0))
-                    .width(22)
+        let chip: Element<'_, Message> = if self.prefs.hide_chips {
+            space().height(0).into()
+        } else {
+            chip.into()
+        };
+        let mut tag: Element<'_, Message> = container(chip).center_x(Length::Fill).into();
+        if let Some(close) = beside_chip {
+            tag = iced::widget::stack![
+                container(tag)
+                    .width(Length::Fill)
                     .height(22)
-                    .padding(0)
-                    .on_press(Message::Edit(Edit::HideOut(o, true)))
-                    .style(key(Look::Secondary)),
-                "Ausgang ausblenden",
-            ),
-        ]
+                    .align_y(Vertical::Center),
+                container(close)
+                    .width(Length::Fill)
+                    .align_x(Horizontal::Right)
+            ]
+            .into();
+        }
+        let head = row![if self.prefs.hide_name {
+            Element::from(space().width(Length::Fill))
+        } else {
+            Self::name_label(&m.label)
+        }]
+        .extend(beside_name)
         .spacing(4)
         .align_y(Vertical::Center)
         .width(Length::Fill);
         self.card(
             column![
                 self.pick(o, DesignGroup::Strips, head),
-                if self.slim() {
+                // Only the mini window has no room for the device name.
+                if self.is_mini() {
                     Element::from(space().height(0))
                 } else {
                     Self::note(o, &m.note, m.note_on)
@@ -1188,7 +1309,9 @@ impl App {
                 self.pick(
                     o,
                     DesignGroup::Buttons,
-                    if self.prefs.button_row && !self.is_mini() {
+                    if self.prefs.hide_mute {
+                        Element::from(space().height(0))
+                    } else if self.prefs.button_row && !self.is_mini() {
                         // Same height as the one-row keys of the strips.
                         Element::from(
                             button(Self::key_icon(

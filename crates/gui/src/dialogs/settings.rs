@@ -380,6 +380,14 @@ pub(super) fn settings(app: &App) -> Element<'_, Message> {
         ]
         .spacing(8),
     );
+    let lang_now = app.lang();
+    let lang_card = card(
+        "Sprache",
+        segmented(vec![
+            ("Deutsch".into(), lang_now == "de", edit(Edit::Lang("de"))),
+            ("English".into(), lang_now == "en", edit(Edit::Lang("en"))),
+        ]),
+    );
     let tab = app.devices_tab;
     let pages = [
         (0u8, "Audio"),
@@ -434,7 +442,7 @@ pub(super) fn settings(app: &App) -> Element<'_, Message> {
         .align_y(Vertical::Top)
         .into(),
         2 => row![
-            cards(1, vec![start_card, hide_card, help_card]),
+            cards(1, vec![lang_card, start_card, hide_card, help_card]),
             cards(1, vec![test_card, debug_card]),
         ]
         .spacing(12)

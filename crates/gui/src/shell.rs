@@ -98,6 +98,14 @@ pub fn set_autostart(on: bool) -> Result<(), String> {
     }
 }
 
+/// Colour ("#rrggbb") and symbol of one strip; empty is automatic.
+#[derive(Serialize, Deserialize, Default, Clone, PartialEq)]
+#[serde(default)]
+pub struct StripMark {
+    pub color: String,
+    pub symbol: String,
+}
+
 /// The design of a profile.
 #[derive(Serialize, Deserialize, Default, Clone)]
 #[serde(default)]
@@ -109,21 +117,18 @@ pub struct DesignSnap {
     pub part_colors: std::collections::BTreeMap<String, String>,
     pub button_look: String,
     pub meter_look: u8,
-    pub density: Option<u8>,
     pub cap_square: bool,
     pub scale_off: bool,
-    pub zero_mark: bool,
-    pub glow_off: bool,
-    pub accent_cap: bool,
     pub cap_value_off: bool,
-    pub thin_track: bool,
     pub grip_cap: bool,
+    /// Further cap shapes, see [`crate::fader::CAP_STUDIO`].
+    pub cap_style: u8,
     pub strip_colors: bool,
-    pub relief: bool,
     pub readout_display: bool,
+    /// Look of the display: 0 LCD, 1 pill, 2 big, 3 bar.
+    pub readout_style: u8,
     pub meter_segments: bool,
     pub meter_line: bool,
-    pub one_color: bool,
     pub peak_off: bool,
     pub matrix_meters_off: bool,
     pub strip_head: bool,
@@ -133,6 +138,11 @@ pub struct DesignSnap {
     pub hide_readout: bool,
     pub button_row: bool,
     pub slim_strips: bool,
+    pub corners: u8,
+    pub hide_chips: bool,
+    pub hide_name: bool,
+    pub hide_mute: bool,
+    pub hide_fx: bool,
 }
 
 impl Prefs {
@@ -146,21 +156,16 @@ impl Prefs {
             part_colors: self.part_colors.clone(),
             button_look: self.button_look.clone(),
             meter_look: self.meter_look,
-            density: self.density,
             cap_square: self.cap_square,
             scale_off: self.scale_off,
-            zero_mark: self.zero_mark,
-            glow_off: self.glow_off,
-            accent_cap: self.accent_cap,
             cap_value_off: self.cap_value_off,
-            thin_track: self.thin_track,
             grip_cap: self.grip_cap,
+            cap_style: self.cap_style,
             strip_colors: self.strip_colors,
-            relief: self.relief,
             readout_display: self.readout_display,
+            readout_style: self.readout_style,
             meter_segments: self.meter_segments,
             meter_line: self.meter_line,
-            one_color: self.one_color,
             peak_off: self.peak_off,
             matrix_meters_off: self.matrix_meters_off,
             strip_head: self.strip_head,
@@ -170,6 +175,11 @@ impl Prefs {
             hide_readout: self.hide_readout,
             button_row: self.button_row,
             slim_strips: self.slim_strips,
+            corners: self.corners,
+            hide_chips: self.hide_chips,
+            hide_name: self.hide_name,
+            hide_mute: self.hide_mute,
+            hide_fx: self.hide_fx,
         };
         serde_json::to_string(&d).unwrap_or_default()
     }
@@ -178,6 +188,7 @@ impl Prefs {
     pub fn reset_design(&mut self) {
         let first = Prefs::default().design_json();
         self.set_design(&first);
+        self.ui_scale = 0;
         self.output_edge_off = false;
         self.device_edge_off = false;
         self.program_edge_off = false;
@@ -206,18 +217,13 @@ impl Prefs {
             0 => {
                 self.button_look = "flat".into();
                 self.scale_off = true;
-                self.glow_off = true;
-                self.thin_track = true;
-                self.one_color = true;
                 self.peak_off = true;
                 self.hide_readout = true;
                 self.button_row = true;
             }
             1 => {
                 self.button_look = "hardware".into();
-                self.zero_mark = true;
                 self.meter_segments = true;
-                self.relief = true;
                 self.readout_display = true;
                 self.strip_head = true;
                 self.strip_history = true;
@@ -228,7 +234,6 @@ impl Prefs {
                 self.slim_strips = true;
                 self.button_row = true;
                 self.hide_readout = true;
-                self.density = Some(0);
             }
         }
     }
@@ -245,21 +250,16 @@ impl Prefs {
         self.part_colors = d.part_colors;
         self.button_look = d.button_look;
         self.meter_look = d.meter_look;
-        self.density = d.density;
         self.cap_square = d.cap_square;
         self.scale_off = d.scale_off;
-        self.zero_mark = d.zero_mark;
-        self.glow_off = d.glow_off;
-        self.accent_cap = d.accent_cap;
         self.cap_value_off = d.cap_value_off;
-        self.thin_track = d.thin_track;
         self.grip_cap = d.grip_cap;
+        self.cap_style = d.cap_style;
         self.strip_colors = d.strip_colors;
-        self.relief = d.relief;
         self.readout_display = d.readout_display;
+        self.readout_style = d.readout_style;
         self.meter_segments = d.meter_segments;
         self.meter_line = d.meter_line;
-        self.one_color = d.one_color;
         self.peak_off = d.peak_off;
         self.matrix_meters_off = d.matrix_meters_off;
         self.strip_head = d.strip_head;
@@ -269,25 +269,12 @@ impl Prefs {
         self.hide_readout = d.hide_readout;
         self.button_row = d.button_row;
         self.slim_strips = d.slim_strips;
+        self.corners = d.corners;
+        self.hide_chips = d.hide_chips;
+        self.hide_name = d.hide_name;
+        self.hide_mute = d.hide_mute;
+        self.hide_fx = d.hide_fx;
         true
-    }
-
-    /// Space between the strips.
-    pub fn gap(&self) -> f32 {
-        match self.density.unwrap_or(1) {
-            0 => 4.0,
-            2 => 18.0,
-            _ => 10.0,
-        }
-    }
-
-    /// Padding inside a strip card.
-    pub fn card_pad(&self) -> [u16; 2] {
-        match self.density.unwrap_or(1) {
-            0 => [6, 3],
-            2 => [14, 10],
-            _ => [10, 6],
-        }
     }
 }
 
@@ -337,30 +324,22 @@ pub struct Prefs {
     pub meter_segments: bool,
     /// No peak mark on the meters.
     pub peak_off: bool,
-    /// A line at 0 dB across the fader slot.
-    pub zero_mark: bool,
     /// The dB value in a display box under the fader.
     pub readout_display: bool,
+    /// Look of the display: 0 LCD, 1 pill, 2 big, 3 bar.
+    pub readout_style: u8,
     /// No level bars in the matrix.
     pub matrix_meters_off: bool,
     /// Square fader caps instead of round ones.
     pub cap_square: bool,
     /// No scale (numbers and marks) beside the faders.
     pub scale_off: bool,
-    /// No glow around the accent bar of the fader.
-    pub glow_off: bool,
-    /// The meters in the signal colour only.
-    pub one_color: bool,
-    /// Fader caps in the accent colour.
-    pub accent_cap: bool,
     /// No dB value in the fader cap.
     pub cap_value_off: bool,
-    /// Thin track instead of the recessed slot.
-    pub thin_track: bool,
-    /// Strips as raised panels.
-    pub relief: bool,
     /// Slim grip cap in the accent colour.
     pub grip_cap: bool,
+    /// Further cap shapes, see [`crate::fader::CAP_STUDIO`].
+    pub cap_style: u8,
     /// The meter as a thin line.
     pub meter_line: bool,
     /// Every strip in its own colour.
@@ -376,8 +355,6 @@ pub struct Prefs {
     /// Arrows on the strips to move them.
     /// Meter shape: 0 bar/segments, 1 dots, 2 blocks.
     pub meter_look: u8,
-    /// Spacing of the desk: 0 compact, 1 normal (default), 2 airy.
-    pub density: Option<u8>,
     /// Saved design profiles: name and the design as JSON.
     pub profiles: std::collections::BTreeMap<String, String>,
     /// Look of the keys: empty (standard), flat, glow, pill, neon, hardware, tile.
@@ -390,6 +367,17 @@ pub struct Prefs {
     pub button_row: bool,
     /// Desk: outputs and devices as narrow as the programs.
     pub slim_strips: bool,
+    /// Corners: 0 as today, 1 square, 2 round.
+    pub corners: u8,
+    /// Desk: parts of a strip that are left out.
+    pub hide_chips: bool,
+    pub hide_name: bool,
+    pub hide_mute: bool,
+    pub hide_fx: bool,
+    /// Own colour and symbol of a strip, by input device id.
+    pub strip_marks: std::collections::BTreeMap<String, StripMark>,
+    /// Size of the whole interface in percent; 0 is 100.
+    pub ui_scale: u16,
     /// Desk: a thin scroll bar for the programs.
     /// Own colours per element (keys of `style::Part`), "#rrggbb".
     pub part_colors: std::collections::BTreeMap<String, String>,

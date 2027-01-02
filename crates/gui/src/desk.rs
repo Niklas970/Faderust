@@ -19,7 +19,7 @@ impl App {
                             Color::TRANSPARENT
                         },
                         width: 1.0,
-                        radius: 3.0.into(),
+                        radius: corner(3.0).into(),
                     },
                     ..button::Style::default()
                 })
@@ -55,7 +55,7 @@ impl App {
                 .map(|o| self.master(o))
                 .collect(),
             false,
-            self.prefs.gap(),
+            self.gap(),
         );
         let devices = Self::section(
             Self::heading(
@@ -68,7 +68,7 @@ impl App {
                 .map(|i| self.strip(i))
                 .collect(),
             false,
-            self.prefs.gap(),
+            self.gap(),
         );
         let silent = self.strips.iter().filter(|s| s.program && s.hidden).count();
         // "+ Programm" opens the programs window; silent programs that left
@@ -113,7 +113,7 @@ impl App {
             Self::heading("PROGRAMME", Some(extra), self.tight()),
             shown,
             true,
-            self.prefs.gap(),
+            self.gap(),
         );
         row![outputs, Self::divider(), devices, Self::divider(), programs]
             .spacing(2)
@@ -186,7 +186,7 @@ impl App {
             peak,
             muted,
             segments: self.prefs.meter_segments,
-            one_color: self.prefs.one_color,
+            one_color: self.prefs.mode == "paper",
         })
         .width(Length::Fill)
         .height(6)
@@ -210,13 +210,13 @@ impl App {
                     border: Border {
                         color: border(),
                         width: 1.0,
-                        radius: 3.0.into(),
+                        radius: corner(3.0).into(),
                     },
                 },
                 handle: iced::widget::slider::Handle {
                     shape: iced::widget::slider::HandleShape::Rectangle {
                         width: 12,
-                        border_radius: 3.0.into(),
+                        border_radius: corner(3.0).into(),
                     },
                     background: Background::Color(if hot {
                         accent_light()
@@ -266,7 +266,7 @@ impl App {
                         hairline()
                     },
                     width: 1.0,
-                    radius: 10.0.into(),
+                    radius: corner(10.0).into(),
                 },
                 ..container::Style::default()
             })
@@ -281,8 +281,8 @@ impl App {
             .padding([4, 12])
             .on_press(Message::Open(Some(Dialog::Apps)))
             .style(key(Look::Secondary));
-        let corner = container(add).width(LABEL);
-        let head = row![corner]
+        let add_cell = container(add).width(LABEL);
+        let head = row![add_cell]
             .extend(self.outs.iter().enumerate().map(|(o, m)| {
                 let chip = container(
                     text(format!("A{}", if o == SAMPLE { 1 } else { o + 1 }))
@@ -298,7 +298,7 @@ impl App {
                 .style(|_| container::Style {
                     background: Some(Background::Color(accent())),
                     border: Border {
-                        radius: 3.0.into(),
+                        radius: corner(3.0).into(),
                         ..Border::default()
                     },
                     ..container::Style::default()
@@ -456,7 +456,7 @@ impl App {
             border: Border {
                 color: border(),
                 width: 1.0,
-                radius: 8.0.into(),
+                radius: corner(8.0).into(),
             },
             ..container::Style::default()
         })

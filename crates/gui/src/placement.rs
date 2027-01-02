@@ -42,6 +42,36 @@ impl App {
         (count as f32 * 134.0 + 36.0).clamp(220.0, 1600.0)
     }
 
+    /// How much room the desk has: 0 packs the strips tightly, 1 is airy.
+    fn air(&self) -> f32 {
+        if self.is_mini() {
+            return 0.0;
+        }
+        let width = self.size_keep.map_or(1400.0, |s| s.width);
+        let narrow = self.slim();
+        let outs = self.outs.iter().filter(|o| !o.hidden).count();
+        let devices = self.strips.iter().filter(|s| !s.program && !s.hidden);
+        let programs = self.strips.iter().filter(|s| s.program && !s.hidden);
+        let (devices, programs) = (devices.count(), programs.count());
+        let big = if narrow { 126.0 } else { 156.0 };
+        // Strips, plus the frames and dividers of the three groups.
+        let needed = (outs + devices) as f32 * big + programs as f32 * 126.0 + 80.0;
+        let gaps = (outs + devices + programs).max(1) as f32;
+        ((width - needed) / gaps / 14.0 - 4.0 / 14.0).clamp(0.0, 1.0)
+    }
+
+    /// Space between the strips.
+    pub(crate) fn gap(&self) -> f32 {
+        4.0 + (14.0 * self.air()).floor()
+    }
+
+    /// Padding inside a strip card.
+    pub(crate) fn card_pad(&self) -> [u16; 2] {
+        let air = self.air();
+        // Little room at the sides keeps the desk compact.
+        [6 + (8.0 * air) as u16, 3]
+    }
+
     /// Narrow strips: compact mode.
     pub(crate) fn tight(&self) -> bool {
         self.is_mini()

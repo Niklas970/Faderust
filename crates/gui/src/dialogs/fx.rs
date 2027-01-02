@@ -265,6 +265,7 @@ pub(super) fn fx(app: &App, i: usize) -> Element<'_, Message> {
     ]
     .spacing(12)
     .align_y(Vertical::Top);
+    let body = column![mark_card(app, i), body].spacing(12);
     frame(
         format!("{}: {}", tr("Effekte"), strip.label),
         1040.0,
@@ -289,6 +290,58 @@ fn mic_test_text() -> &'static str {
         Phase::Playing => "Wiedergabe …",
         Phase::Failed => "Kein Ton aufgenommen oder Wiedergabe nicht möglich.",
     }
+}
+
+/// Own colour and symbol of this strip on the desk.
+fn mark_card(app: &App, i: usize) -> Element<'static, Message> {
+    let Some(id) = app.strips.get(i).map(|s| s.device.clone()) else {
+        return space().height(0).into();
+    };
+    let mark = app.mark(&id).cloned().unwrap_or_default();
+    let colors = ACCENTS.iter().fold(
+        row![btn(
+            "Auto",
+            edit(Edit::StripColor(id.clone(), String::new())),
+            mark.color.is_empty()
+        )]
+        .spacing(8)
+        .align_y(Vertical::Center),
+        |r, (_, _, hex)| {
+            let on = mark.color == *hex;
+            let c = hex_color(hex);
+            r.push(
+                button(space())
+                    .width(24)
+                    .height(24)
+                    .on_press(edit(Edit::StripColor(id.clone(), (*hex).into())))
+                    .style(move |_, _| button::Style {
+                        background: Some(Background::Color(c)),
+                        border: Border {
+                            color: if on { text_color() } else { border() },
+                            width: if on { 3.0 } else { 1.0 },
+                            radius: 12.0.into(),
+                        },
+                        ..button::Style::default()
+                    }),
+            )
+        },
+    );
+    let mut symbols = vec![(
+        tr("Auto"),
+        mark.symbol.is_empty(),
+        edit(Edit::StripSymbol(id.clone(), String::new())),
+    )];
+    symbols.extend(crate::icons::SYMBOLS.iter().map(|(key, name, _)| {
+        (
+            tr(name),
+            mark.symbol == *key,
+            edit(Edit::StripSymbol(id.clone(), (*key).into())),
+        )
+    }));
+    card(
+        "Farbe und Symbol",
+        column![colors, segmented(symbols)].spacing(10),
+    )
 }
 
 /// Ducking: this input gets quieter while another one is loud.

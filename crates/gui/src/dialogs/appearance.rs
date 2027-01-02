@@ -1,5 +1,6 @@
 //! The appearance page and its design tiles.
 
+use super::tiles::{switches, tiles, Detail, Picture};
 use super::*;
 use iced::widget::column;
 
@@ -39,7 +40,6 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
             edit(Edit::Signal((*hex).into())),
         ))
     });
-    let lang_now = app.lang();
     let accent_card = card(
         "Akzentfarbe",
         column![
@@ -92,40 +92,72 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
         ]
         .spacing(10),
     );
-    let looks = [
-        ("", "Standard"),
-        ("flat", "Flach"),
-        ("glow", "Leuchtend"),
-        ("pill", "Pille"),
-        ("neon", "Neon"),
-        ("hardware", "Hardware"),
-        ("tile", "Kachel"),
-    ];
+    let look_btn = |k: &'static str, label: &'static str| {
+        (
+            Picture::Look(k),
+            label,
+            app.prefs.button_look == k,
+            edit(Edit::ButtonLook(k)),
+        )
+    };
     let button_card = card(
         "Knopf-Look",
-        column![
-            segmented(
-                looks[..4]
-                    .iter()
-                    .map(|(k, n)| (
-                        (*n).into(),
-                        app.prefs.button_look == *k,
-                        edit(Edit::ButtonLook(k))
-                    ))
-                    .collect()
+        tiles(vec![
+            look_btn("", "Standard"),
+            look_btn("flat", "Flach"),
+            look_btn("neon", "Neon"),
+            look_btn("hardware", "Hardware"),
+        ]),
+    );
+    let corner_btn = |n: u8, label: &'static str| {
+        (
+            Picture::Corners(n),
+            label,
+            app.prefs.corners == n,
+            edit(Edit::Corners(n)),
+        )
+    };
+    let corner_card = card(
+        "Ecken",
+        tiles(vec![
+            corner_btn(1, "Eckig"),
+            corner_btn(0, "Normal"),
+            corner_btn(2, "Rund"),
+        ]),
+    );
+    let p = &app.prefs;
+    let visible_card = card(
+        "Teile im Pult",
+        switches(vec![
+            (
+                Detail::Name,
+                "Name",
+                "Der Name oben am Streifen.",
+                !p.hide_name,
+                edit(Edit::HideName(!p.hide_name)),
             ),
-            segmented(
-                looks[4..]
-                    .iter()
-                    .map(|(k, n)| (
-                        (*n).into(),
-                        app.prefs.button_look == *k,
-                        edit(Edit::ButtonLook(k))
-                    ))
-                    .collect()
+            (
+                Detail::Chips,
+                "A-Tasten",
+                "Die Ausgänge, auf die ein Streifen spielt.",
+                !p.hide_chips,
+                edit(Edit::HideChips(!p.hide_chips)),
             ),
-        ]
-        .spacing(8),
+            (
+                Detail::Mute,
+                "MUTE",
+                "Die Stumm-Taste unter dem Fader.",
+                !p.hide_mute,
+                edit(Edit::HideMute(!p.hide_mute)),
+            ),
+            (
+                Detail::Fx,
+                "Effekte",
+                "Die Taste; ein Rechtsklick auf den Namen öffnet die Effekte auch.",
+                !p.hide_fx,
+                edit(Edit::HideFx(!p.hide_fx)),
+            ),
+        ]),
     );
     let parts_card = card(
         "Farben einzeln",
@@ -165,207 +197,185 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
                 )
             }),
     );
-    let edge_card = card(
-        "Grüner Rand bei Signal",
-        opts(vec![
-            opt(
-                "Ausgänge",
-                "Der Streifen leuchtet grün, solange Ton durchläuft.",
-                !app.prefs.output_edge_off,
-                |v| edit(Edit::OutputEdge(v)),
-            ),
-            opt(
-                "Geräte",
-                "Wie bei den Ausgängen, für Mikrofone und andere Geräte.",
-                !app.prefs.device_edge_off,
-                |v| edit(Edit::DeviceEdge(v)),
-            ),
-            opt(
-                "Programme",
-                "Wie bei den Ausgängen, für Programme.",
-                !app.prefs.program_edge_off,
-                |v| edit(Edit::ProgramEdge(v)),
-            ),
+    let readout = if app.prefs.hide_readout {
+        0
+    } else if app.prefs.readout_display {
+        2 + app.prefs.readout_style.min(3)
+    } else {
+        1
+    };
+    let readout_btn = |n: u8, label: &'static str| {
+        (
+            Picture::Readout(n),
+            label,
+            readout == n,
+            edit(Edit::Readout(n)),
+        )
+    };
+    let readout_row = column![
+        hint("Wert unter dem Fader"),
+        tiles(vec![
+            readout_btn(0, "Aus"),
+            readout_btn(1, "Zahl"),
+            readout_btn(2, "LCD"),
+            readout_btn(3, "Pille"),
+            readout_btn(4, "Groß"),
+            readout_btn(5, "Balken"),
         ]),
-    );
-    let cap = if app.prefs.grip_cap {
+    ]
+    .spacing(8);
+    let cap = if app.prefs.cap_style > 2 {
+        app.prefs.cap_style
+    } else if app.prefs.grip_cap {
         2
     } else {
         u8::from(app.prefs.cap_square)
     };
-    let cap_btn = |n: u8, label: &str| (label.to_string(), cap == n, edit(Edit::CapShape(n)));
+    let cap_btn =
+        |n: u8, label: &'static str| (Picture::Cap(n), label, cap == n, edit(Edit::CapShape(n)));
     let cap_row = column![
         hint("Form der Fader-Kappe"),
-        segmented(vec![
+        tiles(vec![
             cap_btn(0, "Rund"),
             cap_btn(1, "Eckig"),
             cap_btn(2, "Griff"),
+            cap_btn(3, "Studio"),
+            cap_btn(4, "Knopf"),
+            cap_btn(5, "Linie"),
+            cap_btn(6, "Neon"),
         ]),
     ]
-    .spacing(6);
-    let fader_card = card(
-        "Fader",
-        opts(vec![
-            cap_row.into(),
-            opt(
-                "Skala am Fader",
+    .spacing(8);
+    // No title: the group head above already says "Fader".
+    let fader_card = untitled_card(opts(vec![
+        cap_row.into(),
+        readout_row.into(),
+        switches(vec![
+            (
+                Detail::Scale,
+                "Skala",
                 "Zahlen in dB neben der Bahn.",
-                !app.prefs.scale_off,
-                |v| edit(Edit::Scale(v)),
+                !p.scale_off,
+                edit(Edit::Scale(p.scale_off)),
             ),
-            opt(
-                "Wert in der Kappe",
+            (
+                Detail::CapValue,
+                "Wert in Kappe",
                 "Die aktuelle dB-Zahl steht auf der Fader-Kappe.",
-                !app.prefs.cap_value_off,
-                |v| edit(Edit::CapValue(v)),
-            ),
-            opt(
-                "Nullstrich am Fader",
-                "Eine Linie markiert 0 dB.",
-                app.prefs.zero_mark,
-                |v| edit(Edit::ZeroMark(v)),
-            ),
-            opt(
-                "Leuchten am Fader",
-                "Die Bahn leuchtet bis zur Kappe.",
-                !app.prefs.glow_off,
-                |v| edit(Edit::Glow(v)),
-            ),
-            opt(
-                "Kappe in Akzentfarbe",
-                "Die Kappe nimmt die Akzentfarbe an.",
-                app.prefs.accent_cap,
-                |v| edit(Edit::AccentCap(v)),
-            ),
-            opt(
-                "Schmale Bahn",
-                "Dünnere Führungsschiene.",
-                app.prefs.thin_track,
-                |v| edit(Edit::ThinTrack(v)),
-            ),
-            opt(
-                "Wert im Display",
-                "Die dB-Zahl unter dem Fader steht in einem eigenen Display.",
-                app.prefs.readout_display,
-                |v| edit(Edit::ReadoutDisplay(v)),
-            ),
-            opt(
-                "dB-Zahl unter dem Fader ausblenden",
-                "Der Wert steht schon in der Kappe, die Zeile wird frei.",
-                app.prefs.hide_readout,
-                |v| edit(Edit::HideReadout(v)),
+                !p.cap_value_off,
+                edit(Edit::CapValue(p.cap_value_off)),
             ),
         ]),
-    );
+    ]));
     let form = if app.prefs.meter_line {
         4
-    } else if app.prefs.meter_look == 2 {
-        3
     } else if app.prefs.meter_look == 1 {
         2
-    } else if app.prefs.meter_segments {
+    } else if app.prefs.meter_segments || app.prefs.meter_look == 2 {
         1
     } else {
         0
     };
-    let form_btn = |n: u8, label: &str| (label.to_string(), form == n, edit(Edit::MeterForm(n)));
-    let meter_card = card(
-        "Pegel",
+    let form_btn = |n: u8, label: &'static str| {
+        (
+            Picture::Meter(n),
+            label,
+            form == n,
+            edit(Edit::MeterForm(n)),
+        )
+    };
+    let meter_card = untitled_card(
         column![
             hint("Form der Pegelanzeige am Fader"),
-            segmented(vec![
+            tiles(vec![
                 form_btn(0, "Balken"),
                 form_btn(1, "Segmente"),
                 form_btn(2, "Punkte"),
+                form_btn(4, "Linie"),
             ]),
-            segmented(vec![form_btn(3, "Blöcke"), form_btn(4, "Linie")]),
+            hint("Extras"),
+            switches(vec![
+                (
+                    Detail::Peak,
+                    "Spitzenwert",
+                    "Eine Marke hält kurz den höchsten Pegel.",
+                    !p.peak_off,
+                    edit(Edit::PeakMark(p.peak_off)),
+                ),
+                (
+                    Detail::Matrix,
+                    "In der Matrix",
+                    "Ein dünner Pegelbalken unter jeder Zeile.",
+                    !p.matrix_meters_off,
+                    edit(Edit::MatrixMeters(p.matrix_meters_off)),
+                ),
+            ]),
         ]
-        .spacing(10),
-    );
-    let both_card = card(
-        "Pegel in Pult und Matrix",
-        opts(vec![
-            opt(
-                "Pegel einfarbig",
-                "Ohne Farbverlauf von Grün nach Rot.",
-                app.prefs.one_color,
-                |v| edit(Edit::OneColor(v)),
-            ),
-            opt(
-                "Spitzenwert-Marke",
-                "Eine Marke hält kurz den höchsten Pegel.",
-                !app.prefs.peak_off,
-                |v| edit(Edit::PeakMark(v)),
-            ),
-        ]),
-    );
-    let matrix_card = card(
-        "Matrix",
-        opts(vec![opt(
-            "Pegelbalken in der Matrix",
-            "Ein dünner Pegelbalken unter jeder Zeile.",
-            !app.prefs.matrix_meters_off,
-            |v| edit(Edit::MatrixMeters(v)),
-        )]),
-    );
-    let matrix_fx_card = card(
-        "Effekte",
-        opts(vec![opt(
-            "Drehregler mit LED-Kranz",
-            "Die Regler der Effekte sind Drehknöpfe statt Schieber.",
-            app.prefs.knobs,
-            |v| edit(Edit::Knobs(v)),
-        )]),
+        .spacing(8),
     );
     let head_card = card(
         "Streifenkopf und Aufbau",
-        opts(vec![
-            opt(
-                "Streifenkopf mit Symbol",
+        switches(vec![
+            (
+                Detail::Head,
+                "Symbolkopf",
                 "Symbol und Farbe des Programms oben am Streifen.",
-                app.prefs.strip_head,
-                |v| edit(Edit::StripHead(v)),
+                p.strip_head,
+                edit(Edit::StripHead(!p.strip_head)),
             ),
-            opt(
-                "Pegelverlauf im Kopf (30 s)",
+            (
+                Detail::History,
+                "Pegelverlauf",
                 "Eine kleine Kurve zeigt die letzten 30 Sekunden.",
-                app.prefs.strip_history,
-                |v| edit(Edit::StripHistory(v)),
+                p.strip_history,
+                edit(Edit::StripHistory(!p.strip_history)),
             ),
-            opt(
-                "Eigene Farbe pro Streifen",
+            (
+                Detail::Colors,
+                "Eigene Farben",
                 "Jeder Streifen bekommt seinen eigenen Farbton.",
-                app.prefs.strip_colors,
-                |v| edit(Edit::StripColors(v)),
+                p.strip_colors,
+                edit(Edit::StripColors(!p.strip_colors)),
             ),
-            opt(
-                "Streifen als erhabene Platten",
-                "Die Streifen wirken wie Platten mit Schatten.",
-                app.prefs.relief,
-                |v| edit(Edit::Relief(v)),
+            (
+                Detail::Slim,
+                "Schmal",
+                "Ausgänge und Geräte so schmal wie die Programme.",
+                p.slim_strips,
+                edit(Edit::SlimStrips(!p.slim_strips)),
             ),
-            opt(
-                "Schmale Ausgänge und Geräte",
-                "So schmal wie die Programme: mehr Programme auf einmal sichtbar.",
-                app.prefs.slim_strips,
-                |v| edit(Edit::SlimStrips(v)),
+            (
+                Detail::Edge,
+                "Grüner Rand",
+                "Ein Streifen leuchtet grün, solange Ton durchläuft.",
+                !p.output_edge_off,
+                edit(Edit::Edge(p.output_edge_off)),
             ),
         ]),
     );
     let keys_card = card(
-        "Tasten",
-        opts(vec![
-            opt(
-                "Mute, Effekte und Echo in einer Reihe",
-                "Drei kleine Tasten nebeneinander statt untereinander.",
-                app.prefs.button_row,
-                |v| edit(Edit::ButtonRow(v)),
+        "Tasten und Regler",
+        switches(vec![
+            (
+                Detail::Row,
+                "Eine Reihe",
+                "Mute, Effekte und Echo nebeneinander statt untereinander.",
+                p.button_row,
+                edit(Edit::ButtonRow(!p.button_row)),
             ),
-            opt(
-                "Echo-Taste auf jedem Streifen",
+            (
+                Detail::Echo,
+                "Echo-Taste",
                 "Schaltet den Echo-Effekt direkt am Streifen.",
-                app.prefs.echo_button,
-                |v| edit(Edit::EchoButton(v)),
+                p.echo_button,
+                edit(Edit::EchoButton(!p.echo_button)),
+            ),
+            (
+                Detail::Knobs,
+                "Drehknöpfe",
+                "Die Regler der Effekte sind Drehknöpfe statt Schieber.",
+                p.knobs,
+                edit(Edit::Knobs(!p.knobs)),
             ),
         ]),
     );
@@ -385,7 +395,7 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
     let basic = designs[..3].iter().any(|(k, _)| *k == mode_now);
     let all = app.all_designs || !basic;
     let shown = if all { &designs[..] } else { &designs[..3] };
-    let tiles = shown.chunks(4).fold(column![].spacing(10), |col, four| {
+    let previews = shown.chunks(4).fold(column![].spacing(10), |col, four| {
         let mut line = row![].spacing(10);
         for &(key, name) in four {
             line = line.push(design_tile(
@@ -401,19 +411,6 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
         }
         col.push(line)
     });
-    let density = app.prefs.density.unwrap_or(1);
-    let space_card = card(
-        "Dichte",
-        column![
-            hint("Abstand der Streifen"),
-            segmented(vec![
-                ("Kompakt".into(), density == 0, edit(Edit::Density(0))),
-                ("Normal".into(), density == 1, edit(Edit::Density(1))),
-                ("Luftig".into(), density == 2, edit(Edit::Density(2))),
-            ]),
-        ]
-        .spacing(8),
-    );
     let styles = ["Schlicht", "Studio", "Kompakt"]
         .iter()
         .zip(0u8..)
@@ -477,7 +474,7 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
     } else {
         space().height(0).into()
     };
-    let design_card = card("Design", column![tiles, more].spacing(10));
+    let design_card = card("Design", column![previews, more].spacing(10));
     let parts: Element<'_, Message> = if app.parts_open {
         column![
             link("Farben einzeln ‹", edit(Edit::PartsOpen(false))),
@@ -496,24 +493,14 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
             "Design und Farben",
             vec![design_card, accent_card, signal_card, lcd_card, parts]
         ),
-        design_group(
-            app,
-            G::Strips,
-            "Streifen",
-            vec![head_card, edge_card, space_card]
-        ),
+        design_group(app, G::Strips, "Streifen", vec![head_card, visible_card]),
         design_group(app, G::Fader, "Fader", vec![fader_card]),
-        design_group(
-            app,
-            G::Meter,
-            "Pegel",
-            vec![meter_card, both_card, matrix_card]
-        ),
+        design_group(app, G::Meter, "Pegel", vec![meter_card]),
         design_group(
             app,
             G::Buttons,
             "Knöpfe und Regler",
-            vec![button_card, keys_card, matrix_fx_card]
+            vec![button_card, corner_card, keys_card]
         ),
     ]
     .spacing(8);
@@ -566,11 +553,19 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
         ),
         line(),
         setting_row(
-            "Sprache",
-            segmented(vec![
-                ("Deutsch".into(), lang_now == "de", edit(Edit::Lang("de"))),
-                ("English".into(), lang_now == "en", edit(Edit::Lang("en"))),
-            ]),
+            "Größe",
+            segmented(
+                [80u16, 90, 100, 115, 130, 150]
+                    .iter()
+                    .map(|&n| {
+                        let now = match app.prefs.ui_scale {
+                            0 => 100,
+                            v => v,
+                        };
+                        (format!("{n} %"), now == n, edit(Edit::UiScale(n)))
+                    })
+                    .collect(),
+            ),
         ),
         line(),
         reset,

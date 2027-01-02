@@ -4,6 +4,18 @@ use super::*;
 use iced::widget::column;
 
 impl App {
+    /// The chosen size for the main and the settings window. The popup and
+    /// the volume note are placed in screen pixels and stay as they are.
+    pub(crate) fn scale_of(&self, id: window::Id) -> f32 {
+        if Some(id) != self.win_id && Some(id) != self.dialog_win {
+            return 1.0;
+        }
+        match self.prefs.ui_scale {
+            0 => 1.0,
+            percent => f32::from(percent.clamp(80, 150)) / 100.0,
+        }
+    }
+
     pub(crate) fn view_of(&self, id: window::Id) -> Element<'_, Message> {
         if self.popup_id == Some(id) {
             self.popup_view()
