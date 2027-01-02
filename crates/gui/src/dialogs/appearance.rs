@@ -348,12 +348,6 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
                 |v| edit(Edit::StripColors(v)),
             ),
             opt(
-                "Streifen als erhabene Platten",
-                "Die Streifen wirken wie Platten mit Schatten.",
-                app.prefs.relief,
-                |v| edit(Edit::Relief(v)),
-            ),
-            opt(
                 "Schmale Ausgänge und Geräte",
                 "So schmal wie die Programme: mehr Programme auf einmal sichtbar.",
                 app.prefs.slim_strips,

@@ -795,7 +795,6 @@ impl App {
         active: bool,
         tint: Option<Color>,
     ) -> Element<'a, Message> {
-        let relief = self.prefs.relief;
         let content = match tint {
             Some(t) => column![
                 container(space().height(0))
@@ -821,23 +820,16 @@ impl App {
             .height(Length::Fill)
             .align_x(Horizontal::Center)
             .style(move |_| container::Style {
-                background: Some(Background::Color(if relief {
-                    mix(panel(), Color::WHITE, 0.045)
-                } else {
-                    panel()
-                })),
-                shadow: if relief {
-                    iced::Shadow {
-                        color: Color {
-                            a: 0.55,
-                            ..Color::BLACK
-                        },
-                        // No blur: a blurred shadow is slow in software drawing.
-                        offset: iced::Vector::new(0.0, 2.0),
-                        blur_radius: 0.0,
-                    }
-                } else {
-                    iced::Shadow::default()
+                // Strips are raised panels: a little lighter, with a shadow.
+                background: Some(Background::Color(mix(panel(), Color::WHITE, 0.045))),
+                shadow: iced::Shadow {
+                    color: Color {
+                        a: 0.55,
+                        ..Color::BLACK
+                    },
+                    // No blur: a blurred shadow is slow in software drawing.
+                    offset: iced::Vector::new(0.0, 2.0),
+                    blur_radius: 0.0,
                 },
                 border: Border {
                     // A strip with signal gets a faint signal-coloured edge.

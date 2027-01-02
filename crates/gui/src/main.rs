@@ -638,8 +638,6 @@ pub enum Edit {
     AllDesigns(bool),
     ProfileLoad(String),
     ProfileDelete(String),
-    /// Takes all looks of the design back to the defaults.
-    Relief(bool),
     /// A colour for the LCD display, typed or chosen.
     LcdHex(String),
     /// Typed colour of an element; empty text takes it back to the default.

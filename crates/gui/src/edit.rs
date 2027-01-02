@@ -544,7 +544,6 @@ impl App {
             Edit::EchoButton(on) => self.set_look(|p| p.echo_button = on),
             Edit::ButtonRow(on) => self.set_look(|p| p.button_row = on),
             Edit::SlimStrips(on) => self.set_look(|p| p.slim_strips = on),
-            Edit::Relief(on) => self.set_look(|p| p.relief = on),
             Edit::Osd(on) => self.set_look(|p| p.osd_off = !on),
             Edit::TestChannel(on) => {
                 self.set_look(|p| p.test_channel = on);

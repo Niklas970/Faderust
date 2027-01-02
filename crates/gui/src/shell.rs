@@ -125,7 +125,6 @@ pub struct DesignSnap {
     pub thin_track: bool,
     pub grip_cap: bool,
     pub strip_colors: bool,
-    pub relief: bool,
     pub readout_display: bool,
     pub meter_segments: bool,
     pub meter_line: bool,
@@ -165,7 +164,6 @@ impl Prefs {
             thin_track: self.thin_track,
             grip_cap: self.grip_cap,
             strip_colors: self.strip_colors,
-            relief: self.relief,
             readout_display: self.readout_display,
             meter_segments: self.meter_segments,
             meter_line: self.meter_line,
@@ -231,7 +229,6 @@ impl Prefs {
             1 => {
                 self.button_look = "hardware".into();
                 self.meter_segments = true;
-                self.relief = true;
                 self.readout_display = true;
                 self.strip_head = true;
                 self.strip_history = true;
@@ -267,7 +264,6 @@ impl Prefs {
         self.thin_track = d.thin_track;
         self.grip_cap = d.grip_cap;
         self.strip_colors = d.strip_colors;
-        self.relief = d.relief;
         self.readout_display = d.readout_display;
         self.meter_segments = d.meter_segments;
         self.meter_line = d.meter_line;
@@ -370,8 +366,6 @@ pub struct Prefs {
     pub cap_value_off: bool,
     /// Thin track instead of the recessed slot.
     pub thin_track: bool,
-    /// Strips as raised panels.
-    pub relief: bool,
     /// Slim grip cap in the accent colour.
     pub grip_cap: bool,
     /// The meter as a thin line.
