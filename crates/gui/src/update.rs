@@ -843,10 +843,10 @@ impl App {
                 }
             }
             Message::CheckUpdate => {
-                return self.check_update(true, false);
-            }
-            Message::CheckTest => {
-                let check = self.check_update(true, true);
+                let check = self.check_update(true);
+                if !self.prefs.test_channel {
+                    return check;
+                }
                 return Task::batch([check, self.load_test_builds()]);
             }
             Message::TestBuildsLoaded(r) => match r {
@@ -1077,7 +1077,7 @@ impl App {
                     Some(t) => t.elapsed() > every,
                 };
                 if due && !self.checking && self.shot.is_none() {
-                    let t = self.check_update(false, test);
+                    let t = self.check_update(false);
                     self.jobs.push(t);
                 }
                 if show {
