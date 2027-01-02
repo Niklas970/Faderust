@@ -254,18 +254,6 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
                 !app.prefs.cap_value_off,
                 |v| edit(Edit::CapValue(v)),
             ),
-            opt(
-                "Leuchten am Fader",
-                "Die Bahn leuchtet bis zur Kappe.",
-                !app.prefs.glow_off,
-                |v| edit(Edit::Glow(v)),
-            ),
-            opt(
-                "Schmale Bahn",
-                "Dünnere Führungsschiene.",
-                app.prefs.thin_track,
-                |v| edit(Edit::ThinTrack(v)),
-            ),
         ]),
     );
     let form = if app.prefs.meter_line {

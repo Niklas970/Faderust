@@ -72,8 +72,6 @@ pub struct Parts {
     pub square_cap: bool,
     /// Numbers and marks of the scale beside the slot.
     pub scale: bool,
-    /// Glow around the accent bar.
-    pub glow: bool,
     /// The meter in the signal colour only, without amber and red.
     pub one_color: bool,
     /// The dB value in the cap.
@@ -358,7 +356,7 @@ impl Fader<'_> {
             let (core, glow) = if self.muted {
                 (rgb(85, 90, 97), None)
             } else {
-                (acc, self.parts.glow.then_some(acc))
+                (acc, Some(acc))
             };
             if let Some(g) = glow {
                 for (grow, alpha) in [(4.0, 0.06), (2.5, 0.10), (1.0, 0.16)] {

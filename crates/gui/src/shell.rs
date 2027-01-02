@@ -119,9 +119,7 @@ pub struct DesignSnap {
     pub meter_look: u8,
     pub cap_square: bool,
     pub scale_off: bool,
-    pub glow_off: bool,
     pub cap_value_off: bool,
-    pub thin_track: bool,
     pub grip_cap: bool,
     pub strip_colors: bool,
     pub readout_display: bool,
@@ -157,9 +155,7 @@ impl Prefs {
             meter_look: self.meter_look,
             cap_square: self.cap_square,
             scale_off: self.scale_off,
-            glow_off: self.glow_off,
             cap_value_off: self.cap_value_off,
-            thin_track: self.thin_track,
             grip_cap: self.grip_cap,
             strip_colors: self.strip_colors,
             readout_display: self.readout_display,
@@ -217,8 +213,6 @@ impl Prefs {
             0 => {
                 self.button_look = "flat".into();
                 self.scale_off = true;
-                self.glow_off = true;
-                self.thin_track = true;
                 self.one_color = true;
                 self.peak_off = true;
                 self.hide_readout = true;
@@ -255,9 +249,7 @@ impl Prefs {
         self.meter_look = d.meter_look;
         self.cap_square = d.cap_square;
         self.scale_off = d.scale_off;
-        self.glow_off = d.glow_off;
         self.cap_value_off = d.cap_value_off;
-        self.thin_track = d.thin_track;
         self.grip_cap = d.grip_cap;
         self.strip_colors = d.strip_colors;
         self.readout_display = d.readout_display;
@@ -336,14 +328,10 @@ pub struct Prefs {
     pub cap_square: bool,
     /// No scale (numbers and marks) beside the faders.
     pub scale_off: bool,
-    /// No glow around the accent bar of the fader.
-    pub glow_off: bool,
     /// The meters in the signal colour only.
     pub one_color: bool,
     /// No dB value in the fader cap.
     pub cap_value_off: bool,
-    /// Thin track instead of the recessed slot.
-    pub thin_track: bool,
     /// Slim grip cap in the accent colour.
     pub grip_cap: bool,
     /// The meter as a thin line.

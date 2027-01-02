@@ -645,10 +645,9 @@ impl App {
             peak: !self.prefs.peak_off,
             square_cap: self.prefs.cap_square || ink,
             scale: !self.prefs.scale_off,
-            glow: !self.prefs.glow_off,
             one_color: self.prefs.one_color || ink,
             cap_value: !self.prefs.cap_value_off,
-            thin_track: self.prefs.thin_track || ink,
+            thin_track: ink,
             grip_cap: self.prefs.grip_cap,
             meter_line: self.prefs.meter_line,
             meter_look: u8::from(self.prefs.meter_look == 1),
@@ -1086,7 +1085,9 @@ impl App {
         part: impl Into<Element<'a, Message>>,
     ) -> Element<'a, Message> {
         let part = part.into();
-        if i != SAMPLE {
+        // A part that is switched off gets no frame: it would stretch over
+        // the free room.
+        if i != SAMPLE || part.as_widget().size().height == Length::Fixed(0.0) {
             return part;
         }
         iced::widget::stack![part, self.pick_area(group)].into()
@@ -1144,7 +1145,7 @@ impl App {
             self.strip_view(prog, SAMPLE),
         ]
         .spacing(10)
-        .height(Length::Fixed(440.0))
+        .height(Length::Fixed(540.0))
         .into()
     }
 

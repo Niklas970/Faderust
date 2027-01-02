@@ -446,10 +446,8 @@ impl App {
                 p.grip_cap = n == 2;
             }),
             Edit::Scale(on) => self.set_look(|p| p.scale_off = !on),
-            Edit::Glow(on) => self.set_look(|p| p.glow_off = !on),
             Edit::OneColor(on) => self.set_look(|p| p.one_color = on),
             Edit::CapValue(on) => self.set_look(|p| p.cap_value_off = !on),
-            Edit::ThinTrack(on) => self.set_look(|p| p.thin_track = on),
             Edit::MeterLine(on) => self.set_look(|p| p.meter_line = on),
             Edit::StripColors(on) => self.set_look(|p| p.strip_colors = on),
             Edit::StripHead(on) => self.set_look(|p| p.strip_head = on),
