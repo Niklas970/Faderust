@@ -1,0 +1,66 @@
+name: Android
+
+# The Android sender: an APK to install by hand, kept as a workflow artifact.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - android/**
+      - crates/android/**
+      - crates/engine/**
+      - crates/send/src/link.rs
+      - Cargo.toml
+      - Cargo.lock
+      - .github/workflows/android.yml
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: "8.14.3"
+      # The runner image brings the Android SDK and NDK.
+      # With the key the APK updates the installed app. Pull request runs do
+      # not get it.
+      - name: Build the APK
+        env:
+          KEYSTORE: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE || '' }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          if [ -n "$KEYSTORE" ]; then
+            printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/faderust.jks"
+            export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/faderust.jks"
+          fi
+          android/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          # The APK itself, not zipped: a phone installs the download directly.
+          archive: false
+          path: faderust-send-android.apk
+          if-no-files-found: error
+          retention-days: 30

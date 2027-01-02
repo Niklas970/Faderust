@@ -146,11 +146,14 @@ pub fn search(extra: Option<IpAddr>) -> Result<Vec<Found>, String> {
         let name = std::str::from_utf8(&buf[..n]).ok().and_then(parse_here);
         if let Some(name) = name {
             // One entry per computer, even if it answers from several addresses.
-            if !found.iter().any(|f| f.name == name) {
-                found.push(Found {
+            match found.iter_mut().find(|f| f.name == name) {
+                // The address typed by hand wins: it is known to be reachable.
+                Some(f) if extra == Some(from.ip()) => f.ip = from.ip(),
+                Some(_) => {}
+                None => found.push(Found {
                     ip: from.ip(),
                     name,
-                });
+                }),
             }
         }
     }

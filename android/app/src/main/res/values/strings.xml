@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Faderust Send</string>
+    <string name="intro">Sends what this phone plays to Faderust on your computer. In Faderust choose Settings &gt; Connections &gt; Sound from another computer &gt; Start pairing.</string>
+    <string name="address">IP address (only if needed)</string>
+    <string name="search">Find computer</string>
+    <string name="searching">Searching …</string>
+    <string name="not_found">Faderust was not found. Same Wi-Fi? Network input added in Faderust?</string>
+    <string name="code">6 digit code from Faderust</string>
+    <string name="pair">Pair</string>
+    <string name="choose_first">Find the computer and enter the code first.</string>
+    <string name="paired_with">Paired with “%1$s”</string>
+    <string name="start">Send sound</string>
+    <string name="stop">Stop</string>
+    <string name="toggle">Pause / resume on the computer</string>
+    <string name="forget">Pair again</string>
+    <string name="sending">Sending sound to “%1$s”</string>
+    <string name="stopped">Not sending.</string>
+    <string name="need_audio">Without the permission to record, the sound cannot be sent.</string>
+    <string name="failed">Error: %1$s</string>
+    <string name="note">Some apps (e.g. some streaming services and calls) do not let their sound be recorded; they stay silent.</string>
+    <string name="channel">Sending</string>
+    <string name="source_phone">Phone sound</string>
+    <string name="source_mic">Microphone</string>
+    <string name="auto">Start sending when the app opens</string>
+    <string name="auto_note">For phone sound Android asks for the recording permission every time.</string>
+    <string name="update">Version %1$s is there: download</string>
+</resources>
