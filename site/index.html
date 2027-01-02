@@ -132,8 +132,12 @@ footer{border-top:1px solid var(--line);padding:28px 0 48px;color:var(--muted);f
 
 <script>
 const NAMES={de:"Deutsch",en:"English",fr:"Français",es:"Español",it:"Italiano",nl:"Nederlands",pl:"Polski"};
-const PAGE=document.documentElement.lang, ROOT=document.documentElement.dataset.root;
-const url=l=>ROOT+(l==="en"?"":l+"/");
+const PAGE=document.documentElement.lang;
+// The address is built from fixed strings only, never from text of the page.
+const url=l=>{
+  const key=Object.keys(NAMES).find(k=>k===l)||"en";
+  return (PAGE==="en"?"./":"../")+(key==="en"?"":key+"/");
+};
 const sel=document.getElementById("lang");
 for(const k in NAMES){const o=document.createElement("option");o.value=k;o.textContent=NAMES[k];sel.appendChild(o)}
 sel.value=PAGE;
