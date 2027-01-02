@@ -722,7 +722,6 @@ pub enum Message {
     DragEnd,
     CheckUpdate,
     /// The button of the test builds: a release or a newer test build.
-    CheckTest,
     UpdateChecked(Result<Option<Update>, String>, bool),
     TestBuildsLoaded(Result<Vec<faderust_core::update::TestBuild>, String>),
     /// A press on an output's device line: release it, or open it again.
@@ -989,15 +988,14 @@ impl App {
         blocking(faderust_core::update::list_tests, Message::TestBuildsLoaded)
     }
 
-    /// `test`: also look for a test build (only the test builds' own button).
-    fn check_update(&mut self, manual: bool, test: bool) -> Task<Message> {
+    /// With test versions on, test builds are looked for as well.
+    fn check_update(&mut self, manual: bool) -> Task<Message> {
         if self.checking || self.updating {
             return Task::none();
         }
         self.checking = true;
         self.last_check = Some(Instant::now());
-        // Releases only, unless the test builds' own button asked.
-        let test = (test && self.prefs.test_channel).then(|| "main".to_string());
+        let test = self.prefs.test_channel.then(|| "main".to_string());
         blocking(
             move || faderust_core::update::check(env!("CARGO_PKG_VERSION"), test.as_deref()),
             move |r| Message::UpdateChecked(r, manual),
