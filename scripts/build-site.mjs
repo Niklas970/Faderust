@@ -14,7 +14,8 @@ const out = process.argv[2] ?? "public";
 const source = readFileSync("site/index.html", "utf8");
 const address = (lang) => SITE + (lang === "en" ? "" : `${lang}/`);
 const attr = (text) => text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-const plain = (html) => html.replace(/<[^>]*>/g, "");
+// Tags go first, then any bracket left over, so no half tag can remain.
+const plain = (html) => html.replace(/<[^>]*>/g, "").replace(/[<>]/g, "");
 
 const alternates = [...LANGS.map((l) => [l, address(l)]), ["x-default", SITE]];
 
@@ -73,8 +74,7 @@ function page(lang) {
     `<meta name="twitter:image" content="${image}">`,
     ...data.map((d) => `<script type="application/ld+json">${JSON.stringify(d).replace(/</g, "\\u003c")}</script>`),
   ].join("\n");
-  const root = lang === "en" ? "./" : "../";
-  html = html.replace("<!--head-->", () => head).replace('<html lang="de">', `<html lang="${lang}" data-root="${root}">`);
+  html = html.replace("<!--head-->", () => head).replace('<html lang="de">', `<html lang="${lang}">`);
   if (lang !== "en") html = html.replace(/(src|href)="assets\//g, '$1="../assets/');
   return html;
 }
