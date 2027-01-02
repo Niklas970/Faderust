@@ -466,6 +466,10 @@ fn cached(update: &Update) -> Option<PathBuf> {
 /// Downloads the setup of `update` ahead of time, so that installing it
 /// needs no network. Nothing happens when it is there already.
 pub fn prefetch(update: &Update) -> Result<(), String> {
+    // The background download and "install" must not write the same file:
+    // the second one waits and then finds it there.
+    static DOWNLOADING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let _one = DOWNLOADING.lock().unwrap_or_else(|e| e.into_inner());
     if cached(update).is_some() {
         return Ok(());
     }

@@ -7,12 +7,41 @@ use std::path::{Path, PathBuf};
 #[cfg(windows)]
 use std::sync::Mutex;
 
+use faderust_core::audio::UiState;
 use faderust_core::net::media::Cmd;
+
+/// The latest snapshot of the audio engine, as the core shares it.
+pub type Engine = std::sync::Arc<std::sync::Mutex<Option<UiState>>>;
 
 /// Pausing that long ago is too old to resume (the user moved on).
 const RESUME_WITHIN_SECS: u64 = 15 * 60;
 /// How long the resume waits for the players to show up again.
 const RESUME_WAIT_SECS: u64 = 25;
+/// How long the resume waits for the outputs to open; a device that is
+/// switched off must not keep the music paused for ever.
+const READY_WAIT: std::time::Duration = std::time::Duration::from_secs(15);
+/// Lets the buffers fill after the outputs opened.
+const SETTLE: std::time::Duration = std::time::Duration::from_millis(1500);
+
+/// Every output is open, or closed on purpose because nothing plays.
+fn ready(state: &UiState) -> bool {
+    state.outputs.iter().all(|o| o.connected || o.released)
+}
+
+/// Waits until the engine can carry sound again.
+#[cfg(windows)]
+fn wait_ready(engine: &Engine) {
+    let start = std::time::Instant::now();
+    while start.elapsed() < READY_WAIT {
+        let snap = engine.lock().unwrap_or_else(|e| e.into_inner());
+        if snap.as_ref().is_some_and(ready) {
+            break;
+        }
+        drop(snap);
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    std::thread::sleep(SETTLE);
+}
 
 fn file(dir: &Path) -> PathBuf {
     dir.join("media-resume.json")
@@ -58,19 +87,19 @@ pub fn pause_playing(dir: &Path) -> usize {
             ids.push(id);
         }
     }
-    if !ids.is_empty() {
-        let _ = std::fs::write(
-            file(dir),
-            serde_json::json!({ "at": now(), "ids": ids }).to_string(),
-        );
-    }
+    // Written even with nothing paused: the next start logs how long the
+    // update took.
+    let _ = std::fs::write(
+        file(dir),
+        serde_json::json!({ "at": now(), "ids": ids }).to_string(),
+    );
     ids.len()
 }
 
 /// Plays again what [`pause_playing`] paused before the last restart.
 /// Waits a little for the players; does nothing without a fresh note.
 #[cfg(windows)]
-pub fn resume(dir: &Path) {
+pub fn resume(dir: &Path, engine: &Engine) {
     use windows::Media::Control::GlobalSystemMediaTransportControlsSessionPlaybackStatus as Status;
     let path = file(dir);
     let Ok(text) = std::fs::read_to_string(&path) else {
@@ -89,6 +118,11 @@ pub fn resume(dir: &Path) {
                 .collect()
         })
         .unwrap_or_default();
+    wait_ready(engine);
+    faderust_core::log::write(&format!(
+        "Update: Ton bereit {} s nach der Pause",
+        now().saturating_sub(note["at"].as_u64().unwrap_or(0))
+    ));
     init();
     for _ in 0..RESUME_WAIT_SECS {
         if want.is_empty() {
@@ -224,4 +258,4 @@ pub fn pause_playing(_dir: &Path) -> usize {
 }
 
 #[cfg(not(windows))]
-pub fn resume(_dir: &Path) {}
+pub fn resume(_dir: &Path, _engine: &Engine) {}
