@@ -10,13 +10,6 @@ impl App {
         let minimized = std::env::args().any(|a| a == shell::MINIMIZED_ARG);
         let visible: shell::Visible = Arc::new(AtomicBool::new(!minimized));
         let dir = config_dir();
-        {
-            // After an update that paused the playback: play it again.
-            let dir = dir.clone();
-            let _ = std::thread::Builder::new()
-                .name("faderust-media-resume".into())
-                .spawn(move || media::resume(&dir));
-        }
         let core = faderust_core::start(
             Arc::new(GuiHost {
                 notices: Arc::clone(&notices),
@@ -24,6 +17,15 @@ impl App {
             }),
             &dir,
         );
+        {
+            // After an update that paused the playback: play it again, once
+            // the engine can carry the sound.
+            let dir = dir.clone();
+            let engine = core.last_state.clone();
+            let _ = std::thread::Builder::new()
+                .name("faderust-media-resume".into())
+                .spawn(move || media::resume(&dir, &engine));
+        }
         // No settings file yet: the first start, so show the first steps.
         let first_start = !shell::prefs_path(&dir).exists();
         let prefs = shell::load_prefs(&dir);
@@ -883,9 +885,12 @@ impl App {
                     self.updating = true;
                     self.remember_window();
                     let dir = self.dir.clone();
+                    let engine = self.core.last_state.clone();
                     return blocking(
                         move || {
-                            // Pause video and music; the restarted Faderust
+                            faderust_core::update::prefetch(&u)?;
+                            // Download first, so nothing stays paused while
+                            // it runs. Then pause video and music; the restarted Faderust
                             // plays them again (or this, if the setup fails).
                             let paused = media::pause_playing(&dir);
                             if paused > 0 {
@@ -895,7 +900,7 @@ impl App {
                             }
                             let r = faderust_core::update::install(&u);
                             if r.is_err() {
-                                media::resume(&dir);
+                                media::resume(&dir, &engine);
                             }
                             r
                         },
