@@ -604,6 +604,55 @@ impl App {
             };
             return value.color(if muted { muted_color() } else { on }).into();
         }
+        let width = if compact { 66 } else { 88 };
+        match self.prefs.readout_style {
+            // A pill in the accent colour.
+            1 => {
+                let tone = if muted { muted_color() } else { accent_light() };
+                return container(value.color(tone).center())
+                    .width(width)
+                    .padding([4, 0])
+                    .center_x(width)
+                    .style(move |_| container::Style {
+                        background: Some(Background::Color(Color { a: 0.18, ..tone })),
+                        border: Border {
+                            radius: corner(11.0).into(),
+                            ..Border::default()
+                        },
+                        ..container::Style::default()
+                    })
+                    .into();
+            }
+            // Large, readable from across the room.
+            2 => {
+                return value
+                    .size(if compact { 16 } else { 22 })
+                    .color(if muted { muted_color() } else { text_color() })
+                    .into();
+            }
+            // The number with a bar that shows where the fader stands.
+            3 => {
+                let share = (scale::to_pos(db).clamp(0.0, 1.0) * 100.0).round() as u16;
+                let bar = |part: u16, color: Color| {
+                    container(space().height(0))
+                        .width(Length::FillPortion(part.max(1)))
+                        .height(4)
+                        .style(move |_| container::Style {
+                            background: Some(Background::Color(color)),
+                            ..container::Style::default()
+                        })
+                };
+                let tone = if muted { muted_color() } else { accent() };
+                return column![
+                    value.color(muted_color()),
+                    row![bar(share, tone), bar(100 - share, panel_2())].width(width),
+                ]
+                .spacing(3)
+                .align_x(Horizontal::Center)
+                .into();
+            }
+            _ => {}
+        }
         // The value in a small recessed display, like the window on a cap.
         let lcd = (!self.prefs.lcd_color.is_empty()).then(|| style::hex(&self.prefs.lcd_color));
         container(
@@ -617,9 +666,9 @@ impl App {
                 })
                 .center(),
         )
-        .width(if compact { 66 } else { 88 })
+        .width(width)
         .padding([4, 0])
-        .center_x(if compact { 66 } else { 88 })
+        .center_x(width)
         .style(move |_| container::Style {
             background: Some(Background::Color(match lcd {
                 Some(c) => style::mix(c, Color::BLACK, 0.9),
@@ -645,10 +694,11 @@ impl App {
             peak: !self.prefs.peak_off,
             square_cap: self.prefs.cap_square || ink,
             scale: !self.prefs.scale_off,
-            one_color: self.prefs.one_color || ink,
+            one_color: ink,
             cap_value: !self.prefs.cap_value_off,
             thin_track: ink,
             grip_cap: self.prefs.grip_cap,
+            cap_style: self.prefs.cap_style,
             meter_line: self.prefs.meter_line,
             meter_look: u8::from(self.prefs.meter_look == 1),
         }

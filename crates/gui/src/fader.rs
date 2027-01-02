@@ -22,6 +22,14 @@ pub enum Kind {
 const CAP_RADIUS: f32 = 16.0;
 /// The same for the square look.
 const CAP_RADIUS_SQUARE: f32 = 4.0;
+/// A tall mixing desk fader.
+pub const CAP_STUDIO: u8 = 3;
+/// A round knob.
+pub const CAP_KNOB: u8 = 4;
+/// A flat line with the value above it.
+pub const CAP_LINE: u8 = 5;
+/// A dark cap with a glowing rim.
+pub const CAP_NEON: u8 = 6;
 
 impl Kind {
     fn message(self, db: f32) -> Message {
@@ -80,6 +88,8 @@ pub struct Parts {
     pub thin_track: bool,
     /// Slim grip cap in the accent colour, like a fader handle.
     pub grip_cap: bool,
+    /// One of the further cap shapes: [`CAP_STUDIO`] to [`CAP_NEON`], else 0.
+    pub cap_style: u8,
     /// The meter as a thin line without frame.
     pub meter_line: bool,
     /// 0 bar or segments, 1 round dots.
@@ -381,6 +391,13 @@ impl Fader<'_> {
         }
 
         // Cap: graphite gradient, accent edges, index line and a value window.
+        if self.parts.cap_style >= CAP_STUDIO {
+            let (cw0, win_w) = if wide { (68.0, 52.0) } else { (40.0, 34.0) };
+            let centre = Point::new(cx + cw0 / 2.0, cap_y);
+            let accent = if off { rgb(133, 139, 147) } else { capc };
+            self.draw_cap(f, centre, (cw0, win_w), accent, off);
+            return;
+        }
         let (cw0, ch0) = if wide { (68.0, 44.0) } else { (40.0, 40.0) };
         let grip = self.parts.grip_cap;
         let (cw, ch) = if grip {
@@ -471,6 +488,18 @@ impl Fader<'_> {
             );
             return;
         }
+        if self.parts.square_cap {
+            for step in [-14.0, -8.0, 8.0, 14.0] {
+                f.fill_rectangle(
+                    Point::new(cx + 7.0, cap_y + step),
+                    Size::new(cw - 14.0, 1.5),
+                    Color {
+                        a: 0.4,
+                        ..Color::BLACK
+                    },
+                );
+            }
+        }
         let line = 2.0;
         f.fill_rectangle(
             Point::new(cx + 3.0, cap_y - line / 2.0),
@@ -500,6 +529,96 @@ impl Fader<'_> {
             align_y: Vertical::Center,
             ..Text::default()
         });
+    }
+
+    /// The further cap shapes, drawn around `c`. `size` is the width of the
+    /// standard cap and of its value window.
+    fn draw_cap(&self, f: &mut Frame, c: Point, size: (f32, f32), accent: Color, off: bool) {
+        let (cw0, win_w) = size;
+        let wide = cw0 > 50.0;
+        let dark = rgb(12, 13, 15);
+        let rect = |w: f32, h: f32, r: f32| {
+            Path::rounded_rectangle(
+                Point::new(c.x - w / 2.0, c.y - h / 2.0),
+                Size::new(w, h),
+                corner(r).min(h / 2.0).into(),
+            )
+        };
+        let shade = |top: f32, h: f32| {
+            let body =
+                canvas::gradient::Linear::new(Point::new(0.0, top), Point::new(0.0, top + h))
+                    .add_stop(0.0, rgb(106, 110, 119))
+                    .add_stop(0.5, rgb(40, 43, 48))
+                    .add_stop(1.0, rgb(85, 89, 95));
+            Fill {
+                style: canvas::Style::Gradient(canvas::Gradient::Linear(body)),
+                ..Fill::default()
+            }
+        };
+        let value = |f: &mut Frame, at: Point| {
+            if !self.parts.cap_value {
+                return;
+            }
+            let win = Path::rounded_rectangle(
+                Point::new(at.x - win_w / 2.0, at.y - 9.0),
+                Size::new(win_w, 18.0),
+                6.0.into(),
+            );
+            f.fill(&win, Fill::from(rgb(11, 12, 14)));
+            f.fill_text(Text {
+                content: scale::format(self.db),
+                position: at,
+                color: if off {
+                    muted_color()
+                } else {
+                    rgb(241, 243, 245)
+                },
+                size: Pixels(12.0),
+                font: MONO,
+                align_x: Horizontal::Center.into(),
+                align_y: Vertical::Center,
+                ..Text::default()
+            });
+        };
+        match self.parts.cap_style {
+            CAP_STUDIO => {
+                let (w, h) = (if wide { 34.0 } else { 26.0 }, 58.0);
+                let cap = rect(w, h, 6.0);
+                f.fill(&cap, shade(c.y - h / 2.0, h));
+                f.stroke(&cap, Stroke::default().with_color(dark).with_width(1.0));
+                f.fill_rectangle(
+                    Point::new(c.x - w / 2.0, c.y - 2.5),
+                    Size::new(w, 5.0),
+                    accent,
+                );
+            }
+            CAP_KNOB => {
+                let r = if wide { 18.0 } else { 14.0 };
+                let knob = Path::circle(c, r);
+                f.fill(&knob, shade(c.y - r, 2.0 * r));
+                f.stroke(&knob, Stroke::default().with_color(accent).with_width(3.0));
+                f.fill(&Path::circle(c, 3.0), Fill::from(accent));
+            }
+            CAP_LINE => {
+                let w = if wide { 46.0 } else { 34.0 };
+                f.fill(&rect(w, 6.0, 3.0), Fill::from(rgb(241, 243, 245)));
+                value(f, Point::new(c.x, c.y - 16.0));
+            }
+            CAP_NEON => {
+                let (w, h) = (cw0, 34.0);
+                for (grow, alpha) in [(6.0, 0.10), (3.0, 0.20), (1.0, 0.35)] {
+                    f.fill(
+                        &rect(w + 2.0 * grow, h + 2.0 * grow, 10.0 + grow),
+                        Fill::from(Color { a: alpha, ..accent }),
+                    );
+                }
+                let cap = rect(w, h, 10.0);
+                f.fill(&cap, Fill::from(dark));
+                f.stroke(&cap, Stroke::default().with_color(accent).with_width(2.0));
+                value(f, c);
+            }
+            _ => {}
+        }
     }
 
     /// LED meter: 4 px on, 2 px off, signal / amber / clip like the web one.

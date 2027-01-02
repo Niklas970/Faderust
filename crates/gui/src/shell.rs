@@ -121,11 +121,14 @@ pub struct DesignSnap {
     pub scale_off: bool,
     pub cap_value_off: bool,
     pub grip_cap: bool,
+    /// Further cap shapes, see [`crate::fader::CAP_STUDIO`].
+    pub cap_style: u8,
     pub strip_colors: bool,
     pub readout_display: bool,
+    /// Look of the display: 0 LCD, 1 pill, 2 big, 3 bar.
+    pub readout_style: u8,
     pub meter_segments: bool,
     pub meter_line: bool,
-    pub one_color: bool,
     pub peak_off: bool,
     pub matrix_meters_off: bool,
     pub strip_head: bool,
@@ -157,11 +160,12 @@ impl Prefs {
             scale_off: self.scale_off,
             cap_value_off: self.cap_value_off,
             grip_cap: self.grip_cap,
+            cap_style: self.cap_style,
             strip_colors: self.strip_colors,
             readout_display: self.readout_display,
+            readout_style: self.readout_style,
             meter_segments: self.meter_segments,
             meter_line: self.meter_line,
-            one_color: self.one_color,
             peak_off: self.peak_off,
             matrix_meters_off: self.matrix_meters_off,
             strip_head: self.strip_head,
@@ -213,7 +217,6 @@ impl Prefs {
             0 => {
                 self.button_look = "flat".into();
                 self.scale_off = true;
-                self.one_color = true;
                 self.peak_off = true;
                 self.hide_readout = true;
                 self.button_row = true;
@@ -251,11 +254,12 @@ impl Prefs {
         self.scale_off = d.scale_off;
         self.cap_value_off = d.cap_value_off;
         self.grip_cap = d.grip_cap;
+        self.cap_style = d.cap_style;
         self.strip_colors = d.strip_colors;
         self.readout_display = d.readout_display;
+        self.readout_style = d.readout_style;
         self.meter_segments = d.meter_segments;
         self.meter_line = d.meter_line;
-        self.one_color = d.one_color;
         self.peak_off = d.peak_off;
         self.matrix_meters_off = d.matrix_meters_off;
         self.strip_head = d.strip_head;
@@ -322,18 +326,20 @@ pub struct Prefs {
     pub peak_off: bool,
     /// The dB value in a display box under the fader.
     pub readout_display: bool,
+    /// Look of the display: 0 LCD, 1 pill, 2 big, 3 bar.
+    pub readout_style: u8,
     /// No level bars in the matrix.
     pub matrix_meters_off: bool,
     /// Square fader caps instead of round ones.
     pub cap_square: bool,
     /// No scale (numbers and marks) beside the faders.
     pub scale_off: bool,
-    /// The meters in the signal colour only.
-    pub one_color: bool,
     /// No dB value in the fader cap.
     pub cap_value_off: bool,
     /// Slim grip cap in the accent colour.
     pub grip_cap: bool,
+    /// Further cap shapes, see [`crate::fader::CAP_STUDIO`].
+    pub cap_style: u8,
     /// The meter as a thin line.
     pub meter_line: bool,
     /// Every strip in its own colour.

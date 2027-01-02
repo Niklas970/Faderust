@@ -207,7 +207,7 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
     let readout = if app.prefs.hide_readout {
         0
     } else if app.prefs.readout_display {
-        2
+        2 + app.prefs.readout_style.min(3)
     } else {
         1
     };
@@ -215,14 +215,18 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
         |n: u8, label: &str| (label.to_string(), readout == n, edit(Edit::Readout(n)));
     let readout_row = column![
         hint("Wert unter dem Fader"),
+        segmented(vec![readout_btn(0, "Aus"), readout_btn(1, "Zahl"),]),
         segmented(vec![
-            readout_btn(0, "Aus"),
-            readout_btn(1, "Zahl"),
-            readout_btn(2, "Display"),
+            readout_btn(2, "LCD"),
+            readout_btn(3, "Pille"),
+            readout_btn(4, "Groß"),
+            readout_btn(5, "Balken"),
         ]),
     ]
     .spacing(6);
-    let cap = if app.prefs.grip_cap {
+    let cap = if app.prefs.cap_style > 2 {
+        app.prefs.cap_style
+    } else if app.prefs.grip_cap {
         2
     } else {
         u8::from(app.prefs.cap_square)
@@ -234,6 +238,12 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
             cap_btn(0, "Rund"),
             cap_btn(1, "Eckig"),
             cap_btn(2, "Griff"),
+        ]),
+        segmented(vec![
+            cap_btn(3, "Studio"),
+            cap_btn(4, "Knopf"),
+            cap_btn(5, "Linie"),
+            cap_btn(6, "Neon"),
         ]),
     ]
     .spacing(6);
@@ -281,20 +291,12 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
     );
     let both_card = card(
         "Pegel in Pult und Matrix",
-        opts(vec![
-            opt(
-                "Pegel einfarbig",
-                "Ohne Farbverlauf von Grün nach Rot.",
-                app.prefs.one_color,
-                |v| edit(Edit::OneColor(v)),
-            ),
-            opt(
-                "Spitzenwert-Marke",
-                "Eine Marke hält kurz den höchsten Pegel.",
-                !app.prefs.peak_off,
-                |v| edit(Edit::PeakMark(v)),
-            ),
-        ]),
+        opts(vec![opt(
+            "Spitzenwert-Marke",
+            "Eine Marke hält kurz den höchsten Pegel.",
+            !app.prefs.peak_off,
+            |v| edit(Edit::PeakMark(v)),
+        )]),
     );
     let matrix_card = card(
         "Matrix",

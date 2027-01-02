@@ -597,7 +597,6 @@ pub enum Edit {
     MatrixMeters(bool),
     CapShape(u8),
     Scale(bool),
-    OneColor(bool),
     CapValue(bool),
     MeterLine(bool),
     StripColors(bool),

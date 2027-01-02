@@ -444,9 +444,9 @@ impl App {
             Edit::CapShape(n) => self.set_look(|p| {
                 p.cap_square = n == 1;
                 p.grip_cap = n == 2;
+                p.cap_style = if n > 2 { n } else { 0 };
             }),
             Edit::Scale(on) => self.set_look(|p| p.scale_off = !on),
-            Edit::OneColor(on) => self.set_look(|p| p.one_color = on),
             Edit::CapValue(on) => self.set_look(|p| p.cap_value_off = !on),
             Edit::MeterLine(on) => self.set_look(|p| p.meter_line = on),
             Edit::StripColors(on) => self.set_look(|p| p.strip_colors = on),
@@ -522,7 +522,8 @@ impl App {
             }),
             Edit::Readout(v) => self.set_look(|p| {
                 p.hide_readout = v == 0;
-                p.readout_display = v == 2;
+                p.readout_display = v >= 2;
+                p.readout_style = v.saturating_sub(2);
             }),
             Edit::Edge(on) => self.set_look(|p| {
                 p.output_edge_off = !on;

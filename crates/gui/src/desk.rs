@@ -186,7 +186,7 @@ impl App {
             peak,
             muted,
             segments: self.prefs.meter_segments,
-            one_color: self.prefs.one_color,
+            one_color: self.prefs.mode == "paper",
         })
         .width(Length::Fill)
         .height(6)
