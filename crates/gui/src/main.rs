@@ -174,6 +174,16 @@ pub struct Out {
 /// ignored, so a click in the preview changes nothing.
 pub const SAMPLE: usize = usize::MAX;
 
+/// The groups of the appearance page; a click on the preview opens one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DesignGroup {
+    Colors,
+    Strips,
+    Fader,
+    Meter,
+    Buttons,
+}
+
 impl Strip {
     /// A strip for the design preview.
     fn sample(
@@ -372,7 +382,12 @@ pub struct App {
     pub lcd_input: Option<String>,
     pub part_input: Option<(style::Part, String)>,
     /// Tab shown in the design dialog: 0 look, 1 colours, 2 general.
-    pub design_tab: u8,
+    /// The open group on the appearance page.
+    pub design_group: Option<DesignGroup>,
+    /// The single part colours are folded in until asked for.
+    pub parts_open: bool,
+    /// True while a name for an own look is typed.
+    pub profile_naming: bool,
     /// "Reset the design" was pressed once and waits for the second press.
     pub reset_armed: bool,
     /// The appearance page lists every design, not only the three basic ones.
@@ -601,7 +616,9 @@ pub enum Edit {
     ButtonRow(bool),
     SlimStrips(bool),
     ButtonLook(&'static str),
-    DesignTab(u8),
+    DesignGroup(Option<DesignGroup>),
+    PartsOpen(bool),
+    ProfileNaming(bool),
     DevicesTab(u8),
     /// Moves a strip one place left (-1) or right (1) on the desk.
     MeterLook(u8),

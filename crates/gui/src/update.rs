@@ -113,7 +113,9 @@ impl App {
             signal_input: None,
             lcd_input: None,
             part_input: None,
-            design_tab: 0,
+            design_group: None,
+            parts_open: false,
+            profile_naming: false,
             reset_armed: false,
             pending_add: None,
             devices_tab: if std::env::var("FADERUST_DIALOG").as_deref() == Ok("design") {
