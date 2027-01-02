@@ -1003,11 +1003,15 @@ impl App {
         };
         let card = self.card_tint(
             column![
-                self.strip_name(s, i),
-                top,
-                fader,
-                self.value_line(s.db, s.muted, remote, narrow, i != SAMPLE),
-                bottom,
+                self.pick(i, DesignGroup::Strips, self.strip_name(s, i)),
+                self.pick(i, DesignGroup::Buttons, top),
+                self.pick_fader(i, narrow, fader),
+                self.pick(
+                    i,
+                    DesignGroup::Fader,
+                    self.value_line(s.db, s.muted, remote, narrow, i != SAMPLE)
+                ),
+                self.pick(i, DesignGroup::Buttons, bottom),
             ]
             .spacing(8)
             .align_x(Horizontal::Center)
@@ -1028,6 +1032,62 @@ impl App {
         }
         iced::widget::mouse_area(card)
             .on_enter(Message::DragOver(i))
+            .into()
+    }
+
+    /// In the design preview a click on a part opens its options.
+    pub(crate) fn pick<'a>(
+        &self,
+        i: usize,
+        group: DesignGroup,
+        part: impl Into<Element<'a, Message>>,
+    ) -> Element<'a, Message> {
+        let part = part.into();
+        if i != SAMPLE {
+            return part;
+        }
+        iced::widget::stack![part, self.pick_area(group)].into()
+    }
+
+    /// The same for the fader canvas, where the meter lies right of the track.
+    pub(crate) fn pick_fader<'a>(
+        &self,
+        i: usize,
+        narrow: bool,
+        canvas: impl Into<Element<'a, Message>>,
+    ) -> Element<'a, Message> {
+        let canvas = canvas.into();
+        if i != SAMPLE {
+            return canvas;
+        }
+        let track = if narrow { 82.0 } else { 107.0 };
+        iced::widget::stack![
+            canvas,
+            row![
+                container(self.pick_area(DesignGroup::Fader)).width(track),
+                self.pick_area(DesignGroup::Meter),
+            ]
+            .height(Length::Fill)
+        ]
+        .into()
+    }
+
+    /// An invisible button over a part; framed while its group is open.
+    pub(crate) fn pick_area(&self, group: DesignGroup) -> Element<'static, Message> {
+        let open = self.design_group == Some(group);
+        let frame = container(space().width(Length::Fill).height(Length::Fill)).style(move |_| {
+            container::Style {
+                border: Border {
+                    color: if open { accent() } else { Color::TRANSPARENT },
+                    width: 1.5,
+                    radius: 5.0.into(),
+                },
+                ..container::Style::default()
+            }
+        });
+        iced::widget::mouse_area(frame)
+            .on_press(Message::Edit(Edit::DesignGroup(Some(group))))
+            .interaction(iced::mouse::Interaction::Pointer)
             .into()
     }
 
@@ -1112,41 +1172,49 @@ impl App {
         .width(Length::Fill);
         self.card(
             column![
-                head,
+                self.pick(o, DesignGroup::Strips, head),
                 if self.slim() {
                     Element::from(space().height(0))
                 } else {
                     Self::note(o, &m.note, m.note_on)
                 },
                 tag,
-                fader,
-                self.value_line(m.db, m.muted, false, self.slim(), false),
-                if self.prefs.button_row && !self.is_mini() {
-                    // Same height as the one-row keys of the strips.
-                    Element::from(
-                        button(Self::key_icon(
-                            icons::Glyph::Mute,
-                            if m.muted {
-                                Look::Danger
-                            } else {
-                                Look::Secondary
-                            },
-                        ))
-                        .width(Length::Fill)
-                        .height(28)
-                        .padding(0)
-                        .on_press(Message::MasterMute(o))
-                        .style(mute_style(m.muted)),
-                    )
-                } else {
-                    column![
-                        Self::mute_button(m.muted, Message::MasterMute(o), "MUTE"),
-                        space().height(if self.is_mini() { 0 } else { 24 }),
-                    ]
-                    .spacing(8)
-                    .align_x(Horizontal::Center)
-                    .into()
-                },
+                self.pick_fader(o, self.slim(), fader),
+                self.pick(
+                    o,
+                    DesignGroup::Fader,
+                    self.value_line(m.db, m.muted, false, self.slim(), false)
+                ),
+                self.pick(
+                    o,
+                    DesignGroup::Buttons,
+                    if self.prefs.button_row && !self.is_mini() {
+                        // Same height as the one-row keys of the strips.
+                        Element::from(
+                            button(Self::key_icon(
+                                icons::Glyph::Mute,
+                                if m.muted {
+                                    Look::Danger
+                                } else {
+                                    Look::Secondary
+                                },
+                            ))
+                            .width(Length::Fill)
+                            .height(28)
+                            .padding(0)
+                            .on_press(Message::MasterMute(o))
+                            .style(mute_style(m.muted)),
+                        )
+                    } else {
+                        column![
+                            Self::mute_button(m.muted, Message::MasterMute(o), "MUTE"),
+                            space().height(if self.is_mini() { 0 } else { 24 }),
+                        ]
+                        .spacing(8)
+                        .align_x(Horizontal::Center)
+                        .into()
+                    }
+                ),
             ]
             .spacing(8)
             .align_x(Horizontal::Center)

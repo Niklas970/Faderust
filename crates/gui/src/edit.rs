@@ -461,9 +461,15 @@ impl App {
             Edit::StripHead(on) => self.set_look(|p| p.strip_head = on),
             Edit::StripHistory(on) => self.set_look(|p| p.strip_history = on),
             Edit::Knobs(on) => self.set_look(|p| p.knobs = on),
-            Edit::DesignTab(t) => {
-                self.design_tab = t;
+            Edit::DesignGroup(group) => {
+                self.design_group = group;
+                self.picker = None;
                 self.reset_armed = false;
+            }
+            Edit::PartsOpen(on) => self.parts_open = on,
+            Edit::ProfileNaming(on) => {
+                self.profile_naming = on;
+                self.profile_name.clear();
             }
             Edit::Style(n) => {
                 self.part_input = None;
@@ -482,7 +488,7 @@ impl App {
             }
             Edit::DevicesTab(t) => {
                 self.devices_tab = t;
-                self.design_tab = 0;
+                self.profile_naming = false;
                 self.reset_armed = false;
             }
             Edit::AllDesigns(on) => self.all_designs = on,
@@ -506,6 +512,7 @@ impl App {
                         p.profiles.insert(name, json);
                     });
                     self.profile_name.clear();
+                    self.profile_naming = false;
                 }
             }
             Edit::ProfileLoad(name) => {
