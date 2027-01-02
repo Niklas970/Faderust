@@ -68,9 +68,8 @@ impl App {
     /// Padding inside a strip card.
     pub(crate) fn card_pad(&self) -> [u16; 2] {
         let air = self.air();
-        // Narrow strips need their whole width for the names.
-        let side = if self.slim() { 0.0 } else { 7.0 * air };
-        [6 + (8.0 * air) as u16, 3 + side as u16]
+        // Little room at the sides keeps the desk compact.
+        [6 + (8.0 * air) as u16, 3]
     }
 
     /// Narrow strips: compact mode.

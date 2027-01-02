@@ -131,12 +131,15 @@ impl Fader<'_> {
         if self.narrow {
             83.0 - self.shift()
         } else {
-            104.0
+            101.0
         }
     }
-    /// Without the scale the whole drawing moves left by this much.
+    /// The drawing moves left by this much: a little on wide strips, so the
+    /// scale sits at the edge, and further where there is no scale at all.
     fn shift(&self) -> f32 {
-        if self.narrow && !self.labels {
+        if !self.narrow {
+            3.0
+        } else if !self.labels {
             26.0
         } else {
             0.0
@@ -295,6 +298,8 @@ impl Fader<'_> {
         } else {
             (21.0, [25.0, 0.0])
         };
+        let lx = lx - self.shift();
+        let marks = marks.map(|m| m - self.shift());
         let slot_w = if wide { 18.0 } else { 12.0 };
         let bar_w = if wide { 10.0 } else { 6.0 };
         // A thin track keeps its centre under the cap.
@@ -315,7 +320,7 @@ impl Fader<'_> {
             f.fill_rectangle(
                 Point::new(marks[1] - 3.0, y - 0.5),
                 Size::new(3.0, 1.0),
-                mix(panel(), border(), 0.8),
+                mix(panel(), muted_color(), 0.6),
             );
         }
         for (d, label) in scale::TICKS
@@ -328,14 +333,18 @@ impl Fader<'_> {
             f.fill_text(Text {
                 content: label.to_string(),
                 position: Point::new(lx, y),
-                color: if zero { text_color() } else { muted_color() },
+                color: if zero {
+                    text_color()
+                } else {
+                    mix(muted_color(), text_color(), 0.65)
+                },
                 size: Pixels(if wide { 13.0 } else { 11.0 }),
                 font: MONO,
                 align_x: Horizontal::Right.into(),
                 align_y: Vertical::Center,
                 ..Text::default()
             });
-            let mark = if zero { muted_color() } else { border() };
+            let mark = if zero { text_color() } else { muted_color() };
             let long = match (wide, zero) {
                 (true, true) => 9.0,
                 (true, false) => 6.0,
