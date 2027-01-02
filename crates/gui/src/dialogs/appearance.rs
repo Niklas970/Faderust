@@ -1,5 +1,6 @@
 //! The appearance page and its design tiles.
 
+use super::tiles::{tiles, Picture};
 use super::*;
 use iced::widget::column;
 
@@ -210,19 +211,26 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
     } else {
         1
     };
-    let readout_btn =
-        |n: u8, label: &str| (label.to_string(), readout == n, edit(Edit::Readout(n)));
+    let readout_btn = |n: u8, label: &'static str| {
+        (
+            Picture::Readout(n),
+            label,
+            readout == n,
+            edit(Edit::Readout(n)),
+        )
+    };
     let readout_row = column![
         hint("Wert unter dem Fader"),
-        segmented(vec![readout_btn(0, "Aus"), readout_btn(1, "Zahl"),]),
-        segmented(vec![
+        tiles(vec![
+            readout_btn(0, "Aus"),
+            readout_btn(1, "Zahl"),
             readout_btn(2, "LCD"),
             readout_btn(3, "Pille"),
             readout_btn(4, "Groß"),
             readout_btn(5, "Balken"),
         ]),
     ]
-    .spacing(6);
+    .spacing(8);
     let cap = if app.prefs.cap_style > 2 {
         app.prefs.cap_style
     } else if app.prefs.grip_cap {
@@ -230,41 +238,38 @@ pub(super) fn appearance(app: &App) -> Element<'_, Message> {
     } else {
         u8::from(app.prefs.cap_square)
     };
-    let cap_btn = |n: u8, label: &str| (label.to_string(), cap == n, edit(Edit::CapShape(n)));
+    let cap_btn =
+        |n: u8, label: &'static str| (Picture::Cap(n), label, cap == n, edit(Edit::CapShape(n)));
     let cap_row = column![
         hint("Form der Fader-Kappe"),
-        segmented(vec![
+        tiles(vec![
             cap_btn(0, "Rund"),
             cap_btn(1, "Eckig"),
             cap_btn(2, "Griff"),
-        ]),
-        segmented(vec![
             cap_btn(3, "Studio"),
             cap_btn(4, "Knopf"),
             cap_btn(5, "Linie"),
             cap_btn(6, "Neon"),
         ]),
     ]
-    .spacing(6);
-    let fader_card = card(
-        "Fader",
-        opts(vec![
-            cap_row.into(),
-            readout_row.into(),
-            opt(
-                "Skala am Fader",
-                "Zahlen in dB neben der Bahn.",
-                !app.prefs.scale_off,
-                |v| edit(Edit::Scale(v)),
-            ),
-            opt(
-                "Wert in der Kappe",
-                "Die aktuelle dB-Zahl steht auf der Fader-Kappe.",
-                !app.prefs.cap_value_off,
-                |v| edit(Edit::CapValue(v)),
-            ),
-        ]),
-    );
+    .spacing(8);
+    // No title: the group head above already says "Fader".
+    let fader_card = untitled_card(opts(vec![
+        cap_row.into(),
+        readout_row.into(),
+        opt(
+            "Skala am Fader",
+            "Zahlen in dB neben der Bahn.",
+            !app.prefs.scale_off,
+            |v| edit(Edit::Scale(v)),
+        ),
+        opt(
+            "Wert in der Kappe",
+            "Die aktuelle dB-Zahl steht auf der Fader-Kappe.",
+            !app.prefs.cap_value_off,
+            |v| edit(Edit::CapValue(v)),
+        ),
+    ]));
     let form = if app.prefs.meter_line {
         4
     } else if app.prefs.meter_look == 1 {

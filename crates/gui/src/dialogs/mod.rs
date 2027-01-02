@@ -61,6 +61,23 @@ fn h3(label: impl Into<String>) -> Element<'static, Message> {
 }
 
 /// A titled group in a card, so a wide dialog reads as a grid of blocks.
+/// The frame of a card without a title line.
+fn untitled_card<'a>(content: impl Into<Element<'a, Message>>) -> Element<'a, Message> {
+    container(content)
+        .padding(14)
+        .width(Length::Fill)
+        .style(|_| container::Style {
+            background: Some(Background::Color(card_bg())),
+            border: Border {
+                color: border(),
+                width: 1.0,
+                radius: corner(4.0).into(),
+            },
+            ..container::Style::default()
+        })
+        .into()
+}
+
 fn card<'a>(
     title: impl Into<String>,
     content: impl Into<Element<'a, Message>>,
@@ -317,6 +334,7 @@ mod lists;
 mod programs;
 mod settings;
 mod system;
+mod tiles;
 
 pub use appearance::tip;
 use appearance::*;
