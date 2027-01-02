@@ -1195,25 +1195,47 @@ impl App {
             },
             ..container::Style::default()
         });
+        let close: Element<'_, Message> = dialogs::tip(
+            button(Self::close_glyph(0.0))
+                .width(22)
+                .height(22)
+                .padding(0)
+                .on_press(Message::Edit(Edit::HideOut(o, true)))
+                .style(key(Look::Secondary)),
+            "Ausgang ausblenden",
+        );
+        // A narrow strip has no room for the close button next to the name:
+        // it moves to the right of the A button.
+        let (beside_name, beside_chip) = if self.slim() {
+            (None, Some(close))
+        } else {
+            (Some(close), None)
+        };
         // The A button stays under the name.
-        let tag = container(chip).center_x(Length::Fill);
-        // The close button sits next to the name.
-        let head = row![
-            if self.prefs.hide_name {
-                Element::from(space().width(Length::Fill))
-            } else {
-                Self::name_label(&m.label)
-            },
-            dialogs::tip(
-                button(Self::close_glyph(0.0))
-                    .width(22)
+        let chip: Element<'_, Message> = if self.prefs.hide_chips {
+            space().height(0).into()
+        } else {
+            chip.into()
+        };
+        let mut tag: Element<'_, Message> = container(chip).center_x(Length::Fill).into();
+        if let Some(close) = beside_chip {
+            tag = iced::widget::stack![
+                container(tag)
+                    .width(Length::Fill)
                     .height(22)
-                    .padding(0)
-                    .on_press(Message::Edit(Edit::HideOut(o, true)))
-                    .style(key(Look::Secondary)),
-                "Ausgang ausblenden",
-            ),
-        ]
+                    .align_y(Vertical::Center),
+                container(close)
+                    .width(Length::Fill)
+                    .align_x(Horizontal::Right)
+            ]
+            .into();
+        }
+        let head = row![if self.prefs.hide_name {
+            Element::from(space().width(Length::Fill))
+        } else {
+            Self::name_label(&m.label)
+        }]
+        .extend(beside_name)
         .spacing(4)
         .align_y(Vertical::Center)
         .width(Length::Fill);
@@ -1226,11 +1248,7 @@ impl App {
                 } else {
                     Self::note(o, &m.note, m.note_on)
                 },
-                if self.prefs.hide_chips {
-                    Element::from(space().height(0))
-                } else {
-                    tag.into()
-                },
+                tag,
                 self.pick_fader(o, self.slim(), fader),
                 self.pick(
                     o,
